@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LaunchScreen } from "@/components/launch-screen";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { LanguageProvider } from "@/lib/i18n/client";
@@ -28,8 +29,23 @@ export default async function RootLayout({
           type="font/woff2"
           crossOrigin="anonymous"
         />
+        <link
+          rel="preload"
+          href="/fonts/libre-baskerville/libre-baskerville-latin-400-italic.woff2"
+          as="font"
+          type="font/woff2"
+          crossOrigin="anonymous"
+        />
+        <link
+          rel="preload"
+          href="/fonts/ibm-plex-mono/ibm-plex-mono-latin-400-normal.woff2"
+          as="font"
+          type="font/woff2"
+          crossOrigin="anonymous"
+        />
       </head>
       <body className="antialiased">
+        <LaunchScreen />
         <LanguageProvider lang={lang}>
           <TooltipProvider>{children}</TooltipProvider>
           <Toaster />
