@@ -13,11 +13,16 @@ export default async function LibraryLayout({ children }: { children: React.Reac
         <Link href="/library" className="font-semibold">
           Nancy
         </Link>
-        <form action={signOut}>
-          <Button variant="outline" type="submit" className="h-9 px-3">
-            {t.signOut}
-          </Button>
-        </form>
+        <div className="flex items-center gap-4">
+          <Link href="/privacy" className="text-xs text-muted-foreground underline-offset-4 hover:underline">
+            {t.privacy}
+          </Link>
+          <form action={signOut}>
+            <Button variant="outline" type="submit" className="h-9 px-3">
+              {t.signOut}
+            </Button>
+          </form>
+        </div>
       </header>
       <div className="flex-1">{children}</div>
     </>
