@@ -14,6 +14,7 @@ import type { ChatUIMessage } from "@/lib/chat/types";
 import { chatErrorMessage, upstreamStatus } from "@/lib/chat/errors";
 import { getStrings } from "@/lib/i18n/server";
 import { PASSAGE_MAX_CHARS, splitPassage } from "@/lib/chat/passage";
+import { DAILY_QUESTIONS, startOfLondonDay } from "@/lib/chat/allowance";
 
 export const maxDuration = 60;
 
@@ -49,6 +50,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: t.stillIndexingShort }, { status: 409 });
   }
   const bookTitle = book.title ?? "this book";
+
+  // Daily allowance: count today's questions (RLS limits the count to this reader).
+  const { count: askedToday } = await supabase
+    .from("messages")
+    .select("id", { count: "exact", head: true })
+    .eq("role", "user")
+    .gte("created_at", startOfLondonDay().toISOString());
+  if ((askedToday ?? 0) >= DAILY_QUESTIONS) {
+    return NextResponse.json({ error: t.dailyLimit(DAILY_QUESTIONS) }, { status: 429 });
+  }
 
   let history: { role: "user" | "assistant"; content: string }[] = [];
   if (conversationId) {

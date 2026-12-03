@@ -138,6 +138,7 @@ const en = {
   stillIndexingShort: "This book is still being indexed.",
   searchFailed: "Couldn't search this book right now. Try again.",
   rateLimited: "The AI service is rate-limited right now (Mistral quota). Try again in a minute.",
+  dailyLimit: (n: number) => `That’s ${n} questions today, the most Nancy can answer in a day during the beta. Ask again after midnight.`,
   badCredentials: "The AI service rejected this app’s credentials. Check the Mistral API key and plan.",
   answerFailed: "The assistant couldn't finish that answer. Try again.",
 };
@@ -271,6 +272,7 @@ const es: Strings = {
   stillIndexingShort: "Este libro todavía se está indexando.",
   searchFailed: "Ahora mismo no se puede buscar en este libro. Inténtalo de nuevo.",
   rateLimited: "El servicio de IA está saturado ahora mismo (cuota de Mistral). Inténtalo dentro de un minuto.",
+  dailyLimit: (n: number) => `Ya son ${n} preguntas hoy, el máximo diario de Nancy durante la beta. Vuelve a preguntar después de medianoche.`,
   badCredentials: "El servicio de IA ha rechazado las credenciales de la app. Revisa la clave y el plan de Mistral.",
   answerFailed: "El asistente no pudo terminar la respuesta. Inténtalo de nuevo.",
 };
@@ -401,6 +403,7 @@ const ca: Strings = {
   stillIndexingShort: "Aquest llibre encara s’està indexant.",
   searchFailed: "Ara mateix no es pot buscar en aquest llibre. Torna-ho a provar.",
   rateLimited: "El servei d’IA està saturat ara mateix (quota de Mistral). Torna-ho a provar d’aquí a un minut.",
+  dailyLimit: (n: number) => `Ja són ${n} preguntes avui, el màxim diari de Nancy durant la beta. Torna a preguntar després de mitjanit.`,
   badCredentials: "El servei d’IA ha rebutjat les credencials de l’aplicació. Revisa la clau i el pla de Mistral.",
   answerFailed: "L’assistent no ha pogut acabar la resposta. Torna-ho a provar.",
 };
