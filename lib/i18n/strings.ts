@@ -22,7 +22,7 @@ const en = {
   privacyNote: {
     title: "Nancy and your data",
     sections: [
-      { h: "Who we are", p: "Nancy is run by Acme Tool Co. Write to hello@nancyreader.com about anything on this page." },
+      { h: "Who we are", p: "Nancy is run by Acme Tool Company. Write to hello@nancyreader.com about anything on this page." },
       { h: "What we keep", p: "Your email address, the books you upload, your highlights, bookmarks and notes, and the questions you ask Nancy. We use them only to run Nancy for you. We never sell them and never show you ads." },
       { h: "Who else handles it", p: "Supabase stores it and Vercel runs the app, both in Frankfurt. Resend sends your sign-in emails, from Ireland. When you ask a question, the passage and your question go to Mistral, in France, to write the answer; Mistral doesn't train its AI on them. Some questions also send a short search, never your name or email, to Exa, a web search service in the US." },
       { h: "How long", p: "Until you delete a book or your account. Deleting removes it." },
@@ -162,7 +162,7 @@ const es: Strings = {
   privacyNote: {
     title: "Nancy y tus datos",
     sections: [
-      { h: "Quiénes somos", p: "Nancy la lleva Acme Tool Co. Escríbenos a hello@nancyreader.com sobre cualquier cosa de esta página." },
+      { h: "Quiénes somos", p: "Nancy la lleva Acme Tool Company. Escríbenos a hello@nancyreader.com sobre cualquier cosa de esta página." },
       { h: "Qué guardamos", p: "Tu correo electrónico, los libros que subes, tus subrayados, marcadores y notas, y las preguntas que le haces a Nancy. Solo los usamos para que Nancy funcione para ti. Nunca los vendemos ni te mostramos anuncios." },
       { h: "Quién más los trata", p: "Supabase los guarda y Vercel hace funcionar la aplicación, ambos en Fráncfort. Resend envía tus correos para entrar, desde Irlanda. Cuando haces una pregunta, el pasaje y tu pregunta van a Mistral, en Francia, para escribir la respuesta; Mistral no entrena su IA con ellos. Algunas preguntas envían además una búsqueda breve, nunca tu nombre ni tu correo, a Exa, un buscador web de EE. UU." },
       { h: "Durante cuánto tiempo", p: "Hasta que borres un libro o tu cuenta. Al borrarlo, desaparece." },
@@ -293,7 +293,7 @@ const ca: Strings = {
   privacyNote: {
     title: "La Nancy i les teves dades",
     sections: [
-      { h: "Qui som", p: "La Nancy la porta Acme Tool Co. Escriu-nos a hello@nancyreader.com sobre qualsevol cosa d’aquesta pàgina." },
+      { h: "Qui som", p: "La Nancy la porta Acme Tool Company. Escriu-nos a hello@nancyreader.com sobre qualsevol cosa d’aquesta pàgina." },
       { h: "Què guardem", p: "El teu correu electrònic, els llibres que hi puges, els teus subratllats, punts de llibre i notes, i les preguntes que fas a la Nancy. Només els fem servir perquè la Nancy funcioni per a tu. Mai no els venem ni et mostrem anuncis." },
       { h: "Qui més les tracta", p: "Supabase les guarda i Vercel fa funcionar l’aplicació, tots dos a Frankfurt. Resend envia els teus correus per entrar, des d’Irlanda. Quan fas una pregunta, el passatge i la pregunta van a Mistral, a França, per escriure la resposta; Mistral no entrena la seva IA amb ells. Algunes preguntes envien també una cerca breu, mai el teu nom ni el teu correu, a Exa, un cercador web dels EUA." },
       { h: "Quant de temps", p: "Fins que esborris un llibre o el teu compte. En esborrar-lo, desapareix." },
