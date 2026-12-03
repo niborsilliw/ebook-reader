@@ -69,6 +69,72 @@
   src: url("/fonts/libre-baskerville/libre-baskerville-latin-ext-700-italic.woff2") format("woff2");
   unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
 }
+/* IBM Plex Mono (SIL OFL), only for the date on the launch screen. */
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("/fonts/ibm-plex-mono/ibm-plex-mono-latin-400-normal.woff2") format("woff2");
+}
+
+/* Launch screen (components/launch-screen.tsx). Ground 0.3 s, mark fades in
+   over 0.4 s, holds to 2.8 s, then the whole screen fades out in 0.1 s. */
+.launch-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #22262b;
+  animation: launch-out 0.1s ease-in-out 2.8s forwards;
+}
+.launch-screen[data-skip] {
+  display: none;
+}
+.launch-mark {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: -40px;
+  animation: launch-in 0.4s ease-in-out 0.3s both;
+}
+.launch-name {
+  padding: 0 0.12em 0.1em;
+  font-family: "Libre Baskerville", Baskerville, Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(64px, 26vw, 140px);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: #3f7bff;
+}
+.launch-date {
+  min-height: 1.4em;
+  margin-top: 26px;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #e4e6ea;
+}
+.launch-date::after {
+  content: attr(data-date);
+}
+@keyframes launch-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes launch-out {
+  to { opacity: 0; visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .launch-screen,
+  .launch-mark {
+    animation-timing-function: step-end;
+  }
+}
 
 
 @theme inline {
