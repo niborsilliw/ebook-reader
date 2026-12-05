@@ -127,7 +127,7 @@ export async function saveLocations(bookId: string, json: string): Promise<void>
 
 // --- report a problem -------------------------------------------------------
 
-/** A reader's note to Robin about something that went wrong; he reads it on /admin. */
+/** A reader's note to Robin about something that went wrong; Claude passes it on. */
 export async function reportProblem(bookId: string | null, body: string): Promise<Result<null>> {
   body = body.trim().slice(0, 4000);
   if (!body) return ok(null);

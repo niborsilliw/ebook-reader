@@ -27,7 +27,7 @@ export async function sendLink(email: string, next?: string): Promise<SendLinkRe
   const inviteOnly = error.status === 403 || /invite-only/i.test(error.message);
   if (!inviteOnly) return { ok: false, message: error.message };
 
-  // Not on the list: Robin sees the address on /admin and can let them in.
+  // Not on the list: the address goes to Robin (via Claude), who can let them in.
   // An earlier request keeps its date and anything they said.
   await createAdminClient()
     .from("invite_requests")

@@ -1,5 +1,5 @@
 -- The test group: who Robin has let in, who has asked, how they read, and
--- what they report. Read only by Robin's page (/admin) through the service role.
+-- what they report. Readers can't read any of it; Claude reads it for Robin.
 
 -- invites: a name to greet them by and the language to write to them in.
 alter table public.invites
@@ -54,7 +54,7 @@ create trigger reading_positions_note_reading
   after insert or update of cfi on public.reading_positions
   for each row execute function public.note_reading();
 
--- "Report a problem": a reader writes, Robin reads it on /admin.
+-- "Report a problem": a reader writes; Claude passes it to Robin.
 create table public.feedback (
   id         uuid primary key default gen_random_uuid(),
   user_id    uuid not null default auth.uid() references auth.users on delete cascade,
@@ -68,9 +68,8 @@ create policy "feedback_insert_own" on public.feedback
   for insert to authenticated
   with check (user_id = (select auth.uid()));
 
--- One row per invited reader: everything Robin's page shows. A function
--- rather than a view, so it can read auth.users; only the service role
--- (Robin's page, on the server) may call it.
+-- One row per invited reader: how each is getting on. A function rather than
+-- a view, so it can read auth.users; only the service role may call it.
 create function public.reader_report()
 returns table (
   email text, name text, invited_by text, note text, lang text,

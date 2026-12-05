@@ -2,11 +2,9 @@ import Link from "next/link";
 import { getStrings } from "@/lib/i18n/server";
 import { Button } from "@/components/ui/button";
 import { signOut } from "../actions";
-import { isAdmin } from "@/lib/admin/access";
 
 export default async function LibraryLayout({ children }: { children: React.ReactNode }) {
   const t = await getStrings();
-  const admin = await isAdmin();
   return (
     <>
       {/* Pinned, so Sign out stays in reach on a phone, where the shelf is a
@@ -16,11 +14,6 @@ export default async function LibraryLayout({ children }: { children: React.Reac
           Nancy
         </Link>
         <div className="flex items-center gap-4">
-          {admin && (
-            <Link href="/admin" className="text-xs text-muted-foreground underline-offset-4 hover:underline">
-              Readers
-            </Link>
-          )}
           <Link href="/privacy" className="text-xs text-muted-foreground underline-offset-4 hover:underline">
             {t.privacy}
           </Link>
