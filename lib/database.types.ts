@@ -273,9 +273,27 @@ export type Database = {
         ]
       }
       invites: {
-        Row: { created_at: string; email: string; invited_by: string | null; note: string | null }
-        Insert: { created_at?: string; email: string; invited_by?: string | null; note?: string | null }
-        Update: { created_at?: string; email?: string; invited_by?: string | null; note?: string | null }
+        Row: { created_at: string; email: string; invited_by: string | null; lang: string | null; name: string | null; note: string | null }
+        Insert: { created_at?: string; email: string; invited_by?: string | null; lang?: string | null; name?: string | null; note?: string | null }
+        Update: { created_at?: string; email?: string; invited_by?: string | null; lang?: string | null; name?: string | null; note?: string | null }
+        Relationships: []
+      }
+      invite_requests: {
+        Row: { came_through: string | null; created_at: string; declined_at: string | null; email: string; lang: string | null }
+        Insert: { came_through?: string | null; created_at?: string; declined_at?: string | null; email: string; lang?: string | null }
+        Update: { came_through?: string | null; created_at?: string; declined_at?: string | null; email?: string; lang?: string | null }
+        Relationships: []
+      }
+      feedback: {
+        Row: { body: string; book_id: string | null; created_at: string; id: string; user_id: string }
+        Insert: { body: string; book_id?: string | null; created_at?: string; id?: string; user_id?: string }
+        Update: { body?: string; book_id?: string | null; created_at?: string; id?: string; user_id?: string }
+        Relationships: []
+      }
+      reading_days: {
+        Row: { book_id: string; day: string; last_at: string; moves: number; seconds: number; user_id: string }
+        Insert: { book_id: string; day: string; last_at?: string; moves?: number; seconds?: number; user_id: string }
+        Update: { book_id?: string; day?: string; last_at?: string; moves?: number; seconds?: number; user_id?: string }
         Relationships: []
       }
       messages: {
@@ -422,6 +440,34 @@ export type Database = {
           similarity: number
           spine_href: string
           spine_index: number
+        }[]
+      }
+      reader_report: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          email: string
+          name: string | null
+          invited_by: string | null
+          note: string | null
+          lang: string | null
+          invited_at: string
+          signed_up_at: string | null
+          last_sign_in_at: string | null
+          books: number
+          days_read: number
+          days_read_7: number
+          seconds_read: number
+          seconds_read_7: number
+          last_read_at: string | null
+          reading_title: string | null
+          reading_percentage: number | null
+          questions: number
+          questions_7: number
+          input_tokens: number
+          output_tokens: number
+          web_searches: number
+          highlights: number
+          reports: number
         }[]
       }
       set_chunk_embeddings: {
