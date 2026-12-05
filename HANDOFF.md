@@ -138,7 +138,7 @@ Postgres on Supabase. The schema is in `supabase/migrations` (0001 init, 0002 no
 - Users can only see and change their own rows, and rows that point at a book must point at one of *their* books (checked in the insert policies).
 - Storage is foldered by user id and has matching policies.
 - The service-role key is used only on the server (`lib/supabase/admin.ts`): by the ingest worker, and to record a join request from someone not yet invited.
-- The test group (migration 0010): `invite_requests` (uninvited sign-in attempts), `reading_days` (filled by a trigger on `reading_positions`: page moves and reading time per reader, book and London day), `feedback` ("Report a problem" in the contents drawer; readers can insert, not read) and `reader_report()`, one row per invited reader (service role only; Robin asks Claude, who reads it). None has a read policy for readers.
+- The test group (migration 0010): `invite_requests` (uninvited sign-in attempts), `reading_totals` (filled by a trigger on `reading_positions`: page moves and reading time per London day, all readers together, nobody named; migration 0011), `feedback` ("Report a problem" in the contents drawer; readers can insert, not read) and `reader_report()`, one row per invited reader: invitation, sign-up, books, questions, reports, no reading record (service role only; Robin asks Claude, who reads it). None has a read policy for readers.
 - Every user-facing route uses the user-scoped client, so RLS, not application code, is the final word on access.
 
 | Table | Holds | Who writes |
