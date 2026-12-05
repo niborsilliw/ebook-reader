@@ -2,13 +2,19 @@
 
 import { useState } from "react";
 import { useStrings } from "@/lib/i18n/client";
-import { sendLink } from "./actions";
+import { sayWhoToldYou, sendLink } from "./actions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-type State = { kind: "idle" } | { kind: "sending" } | { kind: "sent"; email: string } | { kind: "error"; message: string };
+type State =
+  | { kind: "idle" }
+  | { kind: "sending" }
+  | { kind: "sent"; email: string }
+  | { kind: "error"; message: string }
+  // Not invited: their address is with Robin; they can say who sent them.
+  | { kind: "asked"; email: string; message: string; told?: boolean };
 
 export function LoginForm({ next, linkError }: { next?: string; linkError?: boolean }) {
   const t = useStrings();
@@ -22,7 +28,7 @@ export function LoginForm({ next, linkError }: { next?: string; linkError?: bool
 
     const result = await sendLink(email, next);
     if (!result.ok) {
-      setState({ kind: "error", message: result.message });
+      setState(result.asked ? { kind: "asked", email, message: result.message } : { kind: "error", message: result.message });
       return;
     }
     setState({ kind: "sent", email });
@@ -37,6 +43,8 @@ export function LoginForm({ next, linkError }: { next?: string; linkError?: bool
       <CardContent>
         {state.kind === "sent" ? (
           <p className="text-sm">{t.checkEmail(state.email)}</p>
+        ) : state.kind === "asked" ? (
+          <AskedForm email={state.email} message={state.message} />
         ) : (
           <form onSubmit={onSubmit} className="grid gap-4">
             <div className="grid gap-2">
@@ -51,5 +59,35 @@ export function LoginForm({ next, linkError }: { next?: string; linkError?: bool
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function AskedForm({ email, message }: { email: string; message: string }) {
+  const t = useStrings();
+  const [told, setTold] = useState(false);
+
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const who = String(new FormData(e.currentTarget).get("who") ?? "").trim();
+    if (!who) return;
+    setTold(true);
+    await sayWhoToldYou(email, who);
+  }
+
+  return (
+    <div className="grid gap-4 text-sm">
+      <p>{message}</p>
+      {told ? (
+        <p>{t.noted}</p>
+      ) : (
+        <form onSubmit={onSubmit} className="grid gap-2">
+          <Label htmlFor="who">{t.whoToldYou}</Label>
+          <Input id="who" name="who" autoComplete="off" maxLength={200} />
+          <Button type="submit" variant="outline">
+            {t.send}
+          </Button>
+        </form>
+      )}
+    </div>
   );
 }

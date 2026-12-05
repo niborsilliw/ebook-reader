@@ -31,7 +31,8 @@ Environment variables (see `.env.example`):
 | Variable | Used for |
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | The server's user-scoped client (RLS applies); the anon key also rides on the browser's one storage upload |
-| `SUPABASE_SERVICE_ROLE_KEY` | Server-only admin client for the ingest worker; bypasses RLS |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only admin client for the ingest worker, join requests and `/admin`; bypasses RLS |
+| `ADMIN_EMAILS` | Who may open `/admin` (default: Robin) |
 | `MISTRAL_API_KEY`, `MISTRAL_CHAT_MODEL`, `MISTRAL_EMBED_MODEL` | Embeddings and chat |
 | `EXA_API_KEY` | Web search. Unset = the companion has no web search |
 | `CHAT_PROMPT_MODE` | `companion` (default) or `grounded`; see [the AI's roles](#the-ais-three-roles) |
@@ -137,7 +138,9 @@ Postgres on Supabase. The schema is in `supabase/migrations` (0001 init, 0002 no
 **RLS is enabled on every table and strictly enforced per user.**
 - Users can only see and change their own rows, and rows that point at a book must point at one of *their* books (checked in the insert policies).
 - Storage is foldered by user id and has matching policies.
-- The service-role key is used only by the ingest worker, server-side (`lib/supabase/admin.ts`).
+- The service-role key is used only on the server (`lib/supabase/admin.ts`): by the ingest worker, to record a join request from someone not yet invited, and by `/admin` after `requireAdmin()`.
+- The test group (migration 0010): `invite_requests` (uninvited sign-in attempts), `reading_days` (filled by a trigger on `reading_positions`: page moves and reading time per reader, book and London day), `feedback` ("Report a problem" in the contents drawer; readers can insert, not read) and `reader_report()`, the one-row-per-invite summary behind `/admin`. None has a read policy for readers.
+- Sign-in links sent by `/admin` (Let in) use the implicit flow; `/auth/callback` without a code hands them to `/auth/welcome`, which sets the session from the URL fragment.
 - Every user-facing route uses the user-scoped client, so RLS, not application code, is the final word on access.
 
 | Table | Holds | Who writes |

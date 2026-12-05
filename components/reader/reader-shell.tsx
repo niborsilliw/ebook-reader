@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import type { TocEntry } from "@/lib/epub/parse";
 import { Button } from "@/components/ui/button";
 import { Drawer } from "./drawer";
+import { ReportProblem } from "./report-problem";
 import { CloseIcon, DialogueIcon, NibIcon } from "./icons";
 import { SummonControls } from "./summon-controls";
 import { TocList } from "./toc-list";
@@ -373,6 +374,7 @@ export function ReaderShell({
             }}
           />
         </div>
+        <ReportProblem bookId={bookId} />
       </Drawer>
 
       <Drawer id="notes-drawer" side="right" label={t.notesAndAssistant} open={drawer === "right"} onClose={closeDrawer} className="max-w-[24rem]">
