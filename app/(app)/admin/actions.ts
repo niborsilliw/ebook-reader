@@ -1,9 +1,6 @@
 "use server";
 
-import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { createClient } from "@supabase/supabase-js";
-import { publicEnv } from "@/lib/env";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdmin } from "@/lib/admin/access";
 import { parsePeople } from "@/lib/admin/people";
@@ -27,11 +24,7 @@ export async function invitePeople(form: FormData) {
   revalidatePath("/admin");
 }
 
-/**
- * Lets in someone who asked, and sends them a sign-in link straight away:
- * they were told one would come. The link is sent from the server, so it
- * carries the session in its fragment (see /auth/welcome), not a PKCE code.
- */
+/** Lets in someone who asked. Robin sends them the note, as for any invite. */
 export async function letIn(email: string) {
   await requireAdmin();
   const admin = createAdminClient();
@@ -40,14 +33,6 @@ export async function letIn(email: string) {
     .from("invites")
     .upsert({ email, invited_by: req?.came_through ?? null, lang: req?.lang ?? null, note: "asked to join" }, { onConflict: "email", ignoreDuplicates: true });
   if (error) throw new Error(error.message);
-
-  const h = await headers();
-  const origin = h.get("origin") ?? `https://${h.get("host")}`;
-  const anon = createClient(publicEnv.supabaseUrl, publicEnv.supabaseAnonKey, {
-    auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false },
-  });
-  const sent = await anon.auth.signInWithOtp({ email, options: { emailRedirectTo: `${origin}/auth/callback` } });
-  if (sent.error) throw new Error(`${email} is let in, but the sign-in link failed: ${sent.error.message}`);
   revalidatePath("/admin");
 }
 

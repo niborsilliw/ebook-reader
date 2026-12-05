@@ -81,7 +81,6 @@ export default async function AdminPage() {
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-xs text-muted-foreground">Let in sends them a sign-in link from Nancy at once.</p>
         </section>
       )}
 

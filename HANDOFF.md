@@ -140,7 +140,6 @@ Postgres on Supabase. The schema is in `supabase/migrations` (0001 init, 0002 no
 - Storage is foldered by user id and has matching policies.
 - The service-role key is used only on the server (`lib/supabase/admin.ts`): by the ingest worker, to record a join request from someone not yet invited, and by `/admin` after `requireAdmin()`.
 - The test group (migration 0010): `invite_requests` (uninvited sign-in attempts), `reading_days` (filled by a trigger on `reading_positions`: page moves and reading time per reader, book and London day), `feedback` ("Report a problem" in the contents drawer; readers can insert, not read) and `reader_report()`, the one-row-per-invite summary behind `/admin`. None has a read policy for readers.
-- Sign-in links sent by `/admin` (Let in) use the implicit flow; `/auth/callback` without a code hands them to `/auth/welcome`, which sets the session from the URL fragment.
 - Every user-facing route uses the user-scoped client, so RLS, not application code, is the final word on access.
 
 | Table | Holds | Who writes |
