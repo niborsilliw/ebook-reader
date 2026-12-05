@@ -290,10 +290,10 @@ export type Database = {
         Update: { body?: string; book_id?: string | null; created_at?: string; id?: string; user_id?: string }
         Relationships: []
       }
-      reading_days: {
-        Row: { book_id: string; day: string; last_at: string; moves: number; seconds: number; user_id: string }
-        Insert: { book_id: string; day: string; last_at?: string; moves?: number; seconds?: number; user_id: string }
-        Update: { book_id?: string; day?: string; last_at?: string; moves?: number; seconds?: number; user_id?: string }
+      reading_totals: {
+        Row: { day: string; moves: number; seconds: number }
+        Insert: { day: string; moves?: number; seconds?: number }
+        Update: { day?: string; moves?: number; seconds?: number }
         Relationships: []
       }
       messages: {
@@ -454,19 +454,7 @@ export type Database = {
           signed_up_at: string | null
           last_sign_in_at: string | null
           books: number
-          days_read: number
-          days_read_7: number
-          seconds_read: number
-          seconds_read_7: number
-          last_read_at: string | null
-          reading_title: string | null
-          reading_percentage: number | null
           questions: number
-          questions_7: number
-          input_tokens: number
-          output_tokens: number
-          web_searches: number
-          highlights: number
           reports: number
         }[]
       }
