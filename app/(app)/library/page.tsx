@@ -5,6 +5,7 @@ import { STALE_AFTER_MS, isIngesting } from "@/lib/books";
 import { BookCard } from "@/components/library/book-card";
 import { UploadButton } from "@/components/library/upload-button";
 import { StatusPoller } from "@/components/library/status-poller";
+import { ResumeReading } from "@/components/library/resume-reading";
 
 export async function generateMetadata() {
   return { title: (await getStrings()).library };
@@ -18,6 +19,15 @@ export default async function LibraryPage() {
     .select("id, title, author, status, chunk_count, embedded_count, cover_path, ingest_error, created_at, updated_at")
     .order("created_at", { ascending: false });
   if (error) throw error;
+
+  // The book read most recently (RLS: this reader's own positions only).
+  const { data: last } = await supabase
+    .from("reading_positions")
+    .select("book_id")
+    .order("updated_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const lastBookId = books.find((b) => b.id === last?.book_id && b.status === "ready")?.id ?? null;
 
   const coverPaths = books.flatMap((b) => (b.cover_path ? [b.cover_path] : []));
   const coverUrls = new Map<string, string>();
@@ -54,6 +64,7 @@ export default async function LibraryPage() {
         </ul>
       )}
 
+      <ResumeReading bookId={lastBookId} />
       <StatusPoller active={books.some((b) => isIngesting(b.status))} staleIds={staleIds} />
     </main>
   );
