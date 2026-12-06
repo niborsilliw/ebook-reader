@@ -24,7 +24,7 @@ vi.mock("next/link", () => ({ default: (props: object) => <a {...props} /> }));
 // Every database call comes back empty.
 vi.mock("@/lib/data/actions", () => {
   const empty = async () => ({ data: [], error: null });
-  return new Proxy({}, { get: (_, key) => (key === "then" ? undefined : empty) });
+  return new Proxy({}, { get: (_, key) => (key === "then" ? undefined : empty), has: (_, key) => key !== "then" });
 });
 
 const { ReaderShell } = await import("@/components/reader/reader-shell");

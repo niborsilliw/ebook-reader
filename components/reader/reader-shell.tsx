@@ -21,8 +21,9 @@ import * as db from "@/lib/data/actions";
 import type { Bookmark, Highlight } from "@/lib/notes/types";
 import type { HighlightColor } from "@/lib/notes/colors";
 import { compareCfi } from "@/lib/notes/order";
-import { bookBibtex } from "@/lib/cite/bibtex";
+import { bookBibtex, downloadBib, webBibtex, type BookMeta } from "@/lib/cite/bibtex";
 import { copyBib } from "@/lib/cite/copy";
+import { collectSources, sourcesBib, type BookSources } from "@/lib/cite/sources";
 import { loadTextSize, nextTextSize, saveTextSize, textScale, type TextSize } from "@/lib/reader/text-size";
 
 // epub.js touches `window` at import time.
@@ -90,6 +91,7 @@ export function ReaderShell({
   // or the reader turns the page.
   const [askAbout, setAskAbout] = useState<string | null>(null);
   const [textSize, setTextSize] = useState<TextSize>("default");
+  const [sources, setSources] = useState<BookSources | null | "error">(null);
   const api = useRef<ReaderApi | null>(null);
   const currentHref = useRef<string | null>(null);
   const pageStart = useRef<string | null>(null);
@@ -212,22 +214,45 @@ export function ReaderShell({
     }
   }
 
-  // Copies the book as a BibTeX entry, with the highlighted passage's
-  // chapter. Books indexed before publication metadata was stored fall back
-  // to the EPUB's own, read by epub.js.
-  function citeHighlight(h: Highlight) {
+  // The book for a citation. Books indexed before publication metadata was
+  // stored fall back to the EPUB's own, read by epub.js.
+  function bookMeta(): BookMeta {
     const fromEpub = api.current?.publication();
-    const entry = bookBibtex(
-      {
-        title,
-        author,
-        publisher: publication.publisher ?? fromEpub?.publisher ?? null,
-        published: publication.published ?? fromEpub?.published ?? null,
-        isbn: publication.isbn ?? fromEpub?.isbn ?? null,
-      },
-      { chapter: h.chapter_title, text: h.text, note: h.note },
-    );
-    void copyBib(entry, t);
+    return {
+      title,
+      author,
+      publisher: publication.publisher ?? fromEpub?.publisher ?? null,
+      published: publication.published ?? fromEpub?.published ?? null,
+      isbn: publication.isbn ?? fromEpub?.isbn ?? null,
+    };
+  }
+
+  // Copies the book as a BibTeX entry, with the highlighted passage's chapter.
+  function citeHighlight(h: Highlight) {
+    void copyBib(bookBibtex(bookMeta(), { chapter: h.chapter_title, text: h.text, note: h.note }), t);
+  }
+
+  // The Sources list is gathered afresh each time the notes open, so it
+  // includes answers given since.
+  const notesOpen = drawer === "right" && rightTab === "notes";
+  useEffect(() => {
+    if (!notesOpen) return;
+    let live = true;
+    void db.listBookSources(bookId).then(({ data, error }) => {
+      if (!live) return;
+      if (error) console.error("load sources failed", error.message);
+      setSources(error ? "error" : collectSources(data));
+    });
+    return () => {
+      live = false;
+    };
+  }, [notesOpen, bookId]);
+
+  // One .bib file: the book, every highlighted passage, every cited page.
+  function exportSources() {
+    const entry = sourcesBib(bookMeta(), highlights, sources && sources !== "error" ? sources.web : [], new Date());
+    downloadBib(entry);
+    toast.success(t.bibExported(`${entry.key}.bib`));
   }
 
   // Deletes go through at once (the highlight disappears from the page too),
@@ -426,6 +451,12 @@ export function ReaderShell({
             onCite={citeHighlight}
             onDeleteHighlight={(h) => void deleteHighlight(h)}
             onDeleteBookmark={(b) => void deleteBookmark(b)}
+            sources={sources}
+            bookTitle={title}
+            onGoToChapter={(href) => api.current?.goTo(href)}
+            onCiteBook={() => void copyBib(bookBibtex(bookMeta()), t)}
+            onCitePage={(w) => void copyBib(webBibtex(w.page, new Date()), t)}
+            onExport={exportSources}
           />
         </div>
         <div id="tabpanel-assistant" role="tabpanel" aria-labelledby="tab-assistant" hidden={rightTab !== "assistant"} className="min-h-0 flex-1 bg-background">
