@@ -225,13 +225,20 @@ describe("prompt building", () => {
     }
   });
 
-  it("makes the companion a tutor for questions of meaning: a partial insight, then one guiding question", () => {
+  it("makes the companion a tutor for questions of meaning: a partial insight, and no question at the end", () => {
     const s = systemPrompt("Ethics", "companion");
     expect(s).toMatch(/be a tutor, not a textbook/);
     expect(s).toMatch(/Do not hand them a complete reading/);
-    expect(s).toMatch(/end with one guiding question/);
-    expect(s).toMatch(/two exceptions: the guiding question/);
+    expect(s).not.toMatch(/guiding question that/);
+    expect(s).toMatch(/no guiding or Socratic question/);
+    expect(s).toMatch(/only exception is when the reader explicitly asks to be quizzed/);
     expect(systemPrompt("Ethics", "grounded")).not.toMatch(/tutor/);
+  });
+
+  it("ends every system prompt with the no-question rule", () => {
+    for (const mode of ["companion", "grounded"] as const) {
+      expect(systemPrompt("Ethics", mode).trimEnd().endsWith("Check before you finish.")).toBe(true);
+    }
   });
 
   it("defaults to the companion prompt: own knowledge and opinions, citations only when needed", () => {
