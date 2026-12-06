@@ -35,6 +35,8 @@ const MULTI_CLICK_MS = 450;
 const MULTI_TAP_SLOP_PX = 24;
 // A mouse event this soon after a touch is the browser's emulation of it.
 const TOUCH_MOUSE_MS = 800;
+// A finger held still this long on a word selects it.
+const LONG_PRESS_MS = 500;
 const RESIZE_SETTLE_MS = 150;
 // After a text size change, how long the chapter takes to settle at the new size.
 const RETYPE_SETTLE_MS = 400;
@@ -388,6 +390,20 @@ export function EpubViewer({
       return true;
     };
     const tappedLink = (e: Event) => !!(e.target as Element | null)?.closest?.("a[href]");
+    // A selection made by the browser's own touch gestures (Android's long
+    // press) comes with the browser's Copy / Web search / Share bar on top of
+    // ours. Once the finger lifts, the same range is selected again from
+    // script, which (as with tap selections) drops that bar and its handles.
+    const adoptSelection = (contents: Contents) => {
+      const selection = contents.window.getSelection();
+      if (!selection || selection.isCollapsed || selection.rangeCount === 0) return;
+      const range = selection.getRangeAt(0).cloneRange();
+      unsettle();
+      setTimeout(() => {
+        selectRange(contents.document, range);
+        settle(contents, 0);
+      });
+    };
 
     // A run of taps on the same spot: each one widens the selection.
     let taps: { doc: Document; x: number; y: number; at: number; count: number } | null = null;
@@ -448,6 +464,52 @@ export function EpubViewer({
       });
     };
 
+    // A long press is Nancy's, not the browser's. Cancelling each touch's
+    // start keeps Android and iOS from making a selection of their own, which
+    // comes with their Copy / Web search / Share bar over Nancy's; a finger
+    // held still on a word selects it here instead. Taps, swipes and taps on
+    // links are all recognised when the finger lifts (onTouchEnd).
+    const watchTouch = (contents: Contents) => {
+      const doc = contents.document;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      let from: { x: number; y: number } | null = null;
+      let pressed = false;
+      doc.addEventListener(
+        "touchstart",
+        (e) => {
+          clearTimeout(timer);
+          pressed = false;
+          from = null;
+          if (e.touches.length !== 1) return;
+          e.preventDefault();
+          const t = e.touches[0];
+          const at = { x: t.clientX, y: t.clientY };
+          from = at;
+          timer = setTimeout(() => {
+            if (!selectAt(contents, at.x, at.y, 1)) return;
+            pressed = true;
+            taps = null;
+            settle(contents, 0);
+          }, LONG_PRESS_MS);
+        },
+        { passive: false },
+      );
+      doc.addEventListener("touchmove", (e) => {
+        const t = e.touches[0];
+        if (from && t && Math.hypot(t.clientX - from.x, t.clientY - from.y) > TAP_SLOP_PX) clearTimeout(timer);
+      });
+      // Registered before onTouchEnd's listener, so a long press's end is not also a tap.
+      doc.addEventListener("touchend", (e) => {
+        clearTimeout(timer);
+        if (!pressed) return;
+        pressed = false;
+        noteTouchEnd();
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      });
+      doc.addEventListener("touchcancel", () => clearTimeout(timer));
+    };
+
     // --- swipe to turn pages on touch screens ----------------------------
     // Touches on the page land in the epub.js iframe (forwarded by the
     // rendition); touches on the margins land on the root element.
@@ -476,7 +538,11 @@ export function EpubViewer({
       // browser from undoing that, or zooming on a double tap.
       if (tapped && contents && !tappedLink(e) && tapText(contents, t.clientX, t.clientY)) return e.preventDefault();
       const selecting = e.view?.getSelection()?.isCollapsed === false;
+      // The touch's start was cancelled (see watchTouch), so the browser sends
+      // no click of its own: a tap on a link follows it here.
+      if (tapped && contents && tappedLink(e)) (e.target as Element).closest("a[href]")?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
       if (tapped) return void (!selecting && onTapRef.current?.());
+      if (contents && selecting) return adoptSelection(contents); // a long press, or a drag after one
       if (Math.abs(dx) < SWIPE_MIN_PX || Math.abs(dx) < 1.5 * Math.abs(dy) || e.timeStamp - start.t > SWIPE_MAX_MS) return;
       if (selecting) return; // dragging a text selection
       // Edges are outside the book's iframe, so these touches are the page's
@@ -567,8 +633,17 @@ export function EpubViewer({
           contents.document.addEventListener("selectionchange", () => {
             if (contents.document.getSelection()?.isCollapsed !== false) onSelectionRef.current(null);
           });
+          watchTouch(contents);
           // Not passive (as epub.js's own forwarding is), so a tap can be cancelled.
           contents.document.addEventListener("touchend", (e) => onTouchEnd(e, contents));
+          // Android may cancel the touch once its long-press selection starts.
+          contents.document.addEventListener("touchcancel", () => adoptSelection(contents));
+          // Android opens its selection bar from the long press's contextmenu
+          // event; cancelling it keeps the bar away. Links, and right-clicks
+          // with a mouse, keep their menu.
+          contents.document.addEventListener("contextmenu", (e) => {
+            if ((e as PointerEvent).pointerType === "touch" && !tappedLink(e)) e.preventDefault();
+          });
           watchMouse(contents);
           // epub.js waits for this before laying out the chapter's pages.
           return installBodyFont(contents.document);
