@@ -45,6 +45,7 @@ export default async function LibraryPage() {
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-6">
+      <ResumeReading bookId={lastBookId} />
       <div className="mb-6 flex items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold">{t.library}</h1>
         <UploadButton />
@@ -64,7 +65,6 @@ export default async function LibraryPage() {
         </ul>
       )}
 
-      <ResumeReading bookId={lastBookId} />
       <StatusPoller active={books.some((b) => isIngesting(b.status))} staleIds={staleIds} />
     </main>
   );
