@@ -388,6 +388,20 @@ export function EpubViewer({
       return true;
     };
     const tappedLink = (e: Event) => !!(e.target as Element | null)?.closest?.("a[href]");
+    // A selection made by the browser's own touch gestures (Android's long
+    // press) comes with the browser's Copy / Web search / Share bar on top of
+    // ours. Once the finger lifts, the same range is selected again from
+    // script, which (as with tap selections) drops that bar and its handles.
+    const adoptSelection = (contents: Contents) => {
+      const selection = contents.window.getSelection();
+      if (!selection || selection.isCollapsed || selection.rangeCount === 0) return;
+      const range = selection.getRangeAt(0).cloneRange();
+      unsettle();
+      setTimeout(() => {
+        selectRange(contents.document, range);
+        settle(contents, 0);
+      });
+    };
 
     // A run of taps on the same spot: each one widens the selection.
     let taps: { doc: Document; x: number; y: number; at: number; count: number } | null = null;
@@ -477,6 +491,7 @@ export function EpubViewer({
       if (tapped && contents && !tappedLink(e) && tapText(contents, t.clientX, t.clientY)) return e.preventDefault();
       const selecting = e.view?.getSelection()?.isCollapsed === false;
       if (tapped) return void (!selecting && onTapRef.current?.());
+      if (contents && selecting) return adoptSelection(contents); // a long press, or a drag after one
       if (Math.abs(dx) < SWIPE_MIN_PX || Math.abs(dx) < 1.5 * Math.abs(dy) || e.timeStamp - start.t > SWIPE_MAX_MS) return;
       if (selecting) return; // dragging a text selection
       // Edges are outside the book's iframe, so these touches are the page's
@@ -569,6 +584,14 @@ export function EpubViewer({
           });
           // Not passive (as epub.js's own forwarding is), so a tap can be cancelled.
           contents.document.addEventListener("touchend", (e) => onTouchEnd(e, contents));
+          // Android may cancel the touch once its long-press selection starts.
+          contents.document.addEventListener("touchcancel", () => adoptSelection(contents));
+          // Android opens its selection bar from the long press's contextmenu
+          // event; cancelling it keeps the bar away. Links, and right-clicks
+          // with a mouse, keep their menu.
+          contents.document.addEventListener("contextmenu", (e) => {
+            if ((e as PointerEvent).pointerType === "touch" && !tappedLink(e)) e.preventDefault();
+          });
           watchMouse(contents);
           // epub.js waits for this before laying out the chapter's pages.
           return installBodyFont(contents.document);
