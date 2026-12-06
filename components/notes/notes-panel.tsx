@@ -5,6 +5,7 @@ import { useStrings } from "@/lib/i18n/client";
 import { colorFill } from "@/lib/notes/colors";
 import { compareCfi, groupByChapter } from "@/lib/notes/order";
 import type { Bookmark, Highlight } from "@/lib/notes/types";
+import type { BookSources } from "@/lib/cite/sources";
 
 type Props = {
   highlights: Highlight[];
@@ -20,6 +21,15 @@ type Props = {
   onCite: (h: Highlight) => void;
   onDeleteHighlight: (h: Highlight) => void;
   onDeleteBookmark: (b: Bookmark) => void;
+  /** What the companion has cited for this book; null while loading, "error" if it failed. */
+  sources: BookSources | null | "error";
+  bookTitle: string;
+  /** Jumps the reader to a cited chapter. */
+  onGoToChapter: (href: string) => void;
+  onCiteBook: () => void;
+  onCitePage: (page: BookSources["web"][number]) => void;
+  /** Downloads the book, the highlights and the cited pages as one .bib file. */
+  onExport: () => void;
 };
 
 // Bookmarks first, then highlights grouped by chapter; both in reading order.
@@ -34,6 +44,12 @@ export function NotesPanel({
   onCite,
   onDeleteHighlight,
   onDeleteBookmark,
+  sources,
+  bookTitle,
+  onGoToChapter,
+  onCiteBook,
+  onCitePage,
+  onExport,
 }: Props) {
   const t = useStrings();
   const chapters = useMemo(() => groupByChapter(highlights), [highlights]);
@@ -111,7 +127,98 @@ export function NotesPanel({
             ))
           )}
         </Section>
+        <Section title={t.sources}>
+          <SourcesList
+            sources={sources}
+            bookTitle={bookTitle}
+            onGoToChapter={onGoToChapter}
+            onCiteBook={onCiteBook}
+            onCitePage={onCitePage}
+            onExport={onExport}
+          />
+        </Section>
       </div>
+    </div>
+  );
+}
+
+// The book, then what the companion cited from it and from the web, across
+// every conversation about this book, with one button to export the lot.
+function SourcesList({
+  sources,
+  bookTitle,
+  onGoToChapter,
+  onCiteBook,
+  onCitePage,
+  onExport,
+}: Pick<Props, "sources" | "bookTitle" | "onGoToChapter" | "onCiteBook" | "onCitePage" | "onExport">) {
+  const t = useStrings();
+  const quiet = "rounded px-1.5 py-0.5 text-xs text-[#6b655c] italic underline-offset-2 hover:text-[#1f1d1a] hover:underline";
+  const row = "block w-full rounded-md px-2 py-1.5 text-left font-serif text-sm leading-snug text-[#1f1d1a] hover:bg-black/5";
+  return (
+    <div>
+      <div className="-mx-2 flex items-center justify-between">
+        <span className="min-w-0 px-2 font-serif text-sm text-[#1f1d1a]">
+          {t.theBook}: <span className="italic">{bookTitle}</span>
+        </span>
+        <button type="button" onClick={onCiteBook} title={t.citeTheBook} className={`${quiet} shrink-0`}>
+          {t.citeThis}
+        </button>
+      </div>
+
+      {sources === null ? (
+        <Empty>{t.loadingSources}</Empty>
+      ) : sources === "error" ? (
+        <Empty>{t.sourcesFailed}</Empty>
+      ) : sources.chapters.length === 0 && sources.web.length === 0 ? (
+        <Empty>{t.noSources}</Empty>
+      ) : (
+        <>
+          {sources.chapters.length > 0 && (
+            <>
+              <h4 className="mt-3 mb-1 font-serif text-[0.85rem] text-[#1f1d1a] italic">{t.citedInBook}</h4>
+              <ul className="-mx-2">
+                {sources.chapters.map((c) => (
+                  <li key={c.href}>
+                    <button type="button" onClick={() => onGoToChapter(c.href)} className={row}>
+                      {c.chapter ?? c.href}
+                      <span className="ml-1.5 text-xs text-[#8c8478]">· {t.timesCited(c.times)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {sources.web.length > 0 && (
+            <>
+              <h4 className="mt-3 mb-1 font-serif text-[0.85rem] text-[#1f1d1a] italic">{t.citedOnWeb}</h4>
+              <ul className="-mx-2">
+                {sources.web.map((w) => (
+                  <li key={w.href} className="flex items-start">
+                    <a href={w.href} target="_blank" rel="noopener noreferrer" title={w.href} className={`${row} min-w-0 flex-1`}>
+                      <span className="line-clamp-2">{w.page.title || w.host}</span>
+                      <span className="block text-xs text-[#8c8478]">{w.host}</span>
+                    </a>
+                    <button type="button" onClick={() => onCitePage(w)} aria-label={t.citeHost(w.host)} title={t.citePageTitle} className={`${quiet} mt-1.5 shrink-0`}>
+                      {t.cite}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </>
+      )}
+
+      <button
+        type="button"
+        onClick={onExport}
+        disabled={sources === null}
+        title={t.exportBibTitle}
+        className="mt-4 rounded-md border border-[#e7e2d8] bg-white px-3 py-1.5 text-xs text-[#1f1d1a] hover:bg-black/5 disabled:opacity-50"
+      >
+        {t.exportBib}
+      </button>
     </div>
   );
 }
