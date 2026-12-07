@@ -1,0 +1,35 @@
+"use client";
+
+import { useEffect } from "react";
+import { usePathname } from "next/navigation";
+
+// Installs public/sw.js, which keeps the library, opened books and the app on
+// this device so reading works offline. It also asks the worker to keep each
+// page the reader visits (links arrive as React data, which the worker can't
+// keep), and to forget everything on the sign-in page: whoever is there has
+// signed out, and the next reader on this device shouldn't find the books.
+export function OfflineKeeper() {
+  const pathname = usePathname();
+
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
+    navigator.serviceWorker.register("/sw.js").catch((err) => console.warn("offline reading unavailable", err));
+  }, []);
+
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
+    void navigator.serviceWorker.ready.then((reg) => {
+      const sw = reg.active;
+      if (!sw) return;
+      if (pathname === "/login") sw.postMessage({ type: "forget-all" });
+      else if (pathname === "/library" || pathname.startsWith("/read/")) {
+        if (navigator.onLine) sw.postMessage({ type: "keep-page", url: pathname });
+      }
+    });
+    if (pathname === "/login") {
+      for (const key of Object.keys(localStorage)) if (key.startsWith("nancy:pos:")) localStorage.removeItem(key);
+    }
+  }, [pathname]);
+
+  return null;
+}

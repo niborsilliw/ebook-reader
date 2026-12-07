@@ -30,6 +30,10 @@ The drawers slide over the page, so it never re-paginates. Contents and library 
 
 There are no edge hover zones and no mid-edge tabs; both were removed. Pages turn with the arrow keys, with invisible margin buttons (`PageButton`), or with touch swipes.
 
+## Offline
+
+`public/sw.js` (registered by `components/offline-keeper.tsx`, production only) keeps the library, every book opened on the device and the app's own files, so reading works without a connection and survives a refresh. Pages come from the network first and fall back to the kept copy. The place in each book is also kept on the device (`lib/reader/local-position.ts`). Without a connection the assistant says it's offline and saves fail with a "you're offline" reason (`lib/data/offline-safe.ts`). Signing out (landing on `/login`) clears what's kept. Bump `VERSION` in `sw.js` to drop every kept copy; to switch it off entirely, replace `sw.js` with one that calls `self.registration.unregister()`. Tests: `tests/service-worker.test.ts`.
+
 ## Do not
 
 - **Never put `overflow: hidden` on the chapter's `html` or `body`**, whether in the epub.js theme or in any CSS injected into the iframe. It clips epub.js's column layout, so every page after the first comes up blank. Scrollbars are hidden visually instead: `scrollbar-width: none` and `::-webkit-scrollbar` rules, in `lib/reader/scrollbars.ts` (inside the chapter) and `app/globals.css` (the page and `.epub-container`). Overflow-hidden on the app's own wrapper `div`s is fine.
