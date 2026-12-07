@@ -144,7 +144,7 @@ const en = {
   // errors from the server
   stillIndexingShort: "This book is still being indexed.",
   offlineSave: "you’re offline. Try again when you’re connected.",
-  offlineAssistant: "You’re offline, so Nancy can’t respond just now. Keep reading: she’ll be back as soon as you’re connected.",
+  offlineAssistant: "You’re offline, so Nancy can’t respond just now. Keep reading, and ask again once you’re connected.",
   searchFailed: "Couldn't search this book right now. Try again.",
   rateLimited: "The AI service is rate-limited right now (Mistral quota). Try again in a minute.",
   dailyLimit: (n: number) => `That’s ${n} questions today, the most Nancy can answer in a day during the beta. Ask again after midnight.`,
