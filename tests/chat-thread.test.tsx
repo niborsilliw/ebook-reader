@@ -134,3 +134,31 @@ describe("the assistant's status line, as the reader sees it", () => {
     expect(seen).toEqual(new Set(["Searching the book…", null]));
   });
 });
+
+describe("the assistant offline", () => {
+  const setOnline = (v: boolean) =>
+    act(() => {
+      Object.defineProperty(navigator, "onLine", { configurable: true, get: () => v });
+      window.dispatchEvent(new Event(v ? "online" : "offline"));
+    });
+  afterEach(() => setOnline(true));
+
+  it("tells the reader why she can't answer, and comes back when the connection does", async () => {
+    setOnline(false);
+    await ask("What does this mean?");
+    expect(container.textContent).toContain("You’re offline, so Nancy can’t answer just now.");
+    expect(container.querySelector("textarea")!.disabled).toBe(true);
+    setOnline(true);
+    expect(container.textContent).not.toContain("You’re offline");
+    expect(container.querySelector("textarea")!.disabled).toBe(false);
+  });
+
+  it("says the same, not an error, when the question can't reach the server", async () => {
+    vi.stubGlobal("fetch", async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    await ask("What does this mean?");
+    expect(container.textContent).toContain("You’re offline, so Nancy can’t answer just now.");
+    expect(container.textContent).not.toContain("Failed to fetch");
+  });
+});

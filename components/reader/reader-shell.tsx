@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useStrings } from "@/lib/i18n/client";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { TocEntry } from "@/lib/epub/parse";
 import { Button } from "@/components/ui/button";
@@ -17,7 +17,8 @@ import { SelectionBar } from "./selection-bar";
 import { BookmarkRibbon } from "./bookmark-ribbon";
 import { AssistantPanel } from "@/components/assistant/assistant-panel";
 import { NotesPanel } from "@/components/notes/notes-panel";
-import * as db from "@/lib/data/actions";
+import * as actions from "@/lib/data/actions";
+import { offlineSafe } from "@/lib/data/offline-safe";
 import type { Bookmark, Highlight } from "@/lib/notes/types";
 import type { HighlightColor } from "@/lib/notes/colors";
 import { compareCfi } from "@/lib/notes/order";
@@ -73,6 +74,8 @@ export function ReaderShell({
   initialBookmarks,
 }: Props) {
   const t = useStrings();
+  // Offline, a save fails with a reason the reader can act on, not a hang.
+  const db = useMemo(() => offlineSafe(actions, t.offlineSave), [t]);
   // Navigation is summoned, not resident: Contents & Library from the left,
   // Notes & Assistant from the right, one at a time, over the page.
   const [drawer, setDrawer] = useState<"left" | "right" | null>(null);

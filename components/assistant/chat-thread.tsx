@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useStrings } from "@/lib/i18n/client";
+import { isNetworkError, useOnline } from "@/lib/use-online";
 import type { ChatUIMessage } from "@/lib/chat/types";
 import { useChat } from "@/lib/chat/use-chat";
 import { Button } from "@/components/ui/button";
@@ -28,6 +29,7 @@ export function ChatThread(props: Props) {
   const { bookId, bookTitle, initialMessages, getCurrentHref, onCite, passage, onPassageUsed } = props;
   const t = useStrings();
   const [input, setInput] = useState("");
+  const online = useOnline();
   const bottomRef = useRef<HTMLDivElement>(null);
 
   // Read at send time; the id arrives from the server on the first answer.
@@ -62,7 +64,7 @@ export function ChatThread(props: Props) {
 
   function submit() {
     const text = input.trim();
-    if (!text || busy) return;
+    if (!text || busy || !online) return;
     clearError();
     setInput("");
     onPassageUsed?.();
@@ -92,7 +94,7 @@ export function ChatThread(props: Props) {
           </ol>
         )}
         {activity && <p className="mt-4 text-sm text-muted-foreground">{activity === "web" ? t.searchingWeb : t.searchingBook}</p>}
-        {error && <p className="mt-4 text-sm text-destructive">{errorMessage(error, t.somethingWrong)}</p>}
+        {error && !isNetworkError(error) && <p className="mt-4 text-sm text-destructive">{errorMessage(error, t.somethingWrong)}</p>}
         <div ref={bottomRef} />
       </div>
 
@@ -103,6 +105,11 @@ export function ChatThread(props: Props) {
           submit();
         }}
       >
+        {(!online || (error && isNetworkError(error))) && (
+          <p role="status" className="mb-2 font-serif text-sm text-[#4a453e] italic">
+            {t.offlineAssistant}
+          </p>
+        )}
         {passage && (
           <div className="mb-2 flex items-start gap-2 rounded-md border-l-2 border-[#c9bfae] bg-muted/60 py-1.5 pr-1 pl-2.5">
             <p className="line-clamp-3 min-w-0 flex-1 font-serif text-sm italic text-[#4a453e]">
@@ -137,6 +144,7 @@ export function ChatThread(props: Props) {
           rows={2}
           maxLength={4000}
           className="max-h-40 resize-none"
+          disabled={!online}
         />
         <div className="mt-2 flex justify-end">
           {busy ? (
@@ -144,7 +152,7 @@ export function ChatThread(props: Props) {
               {t.stop}
             </Button>
           ) : (
-            <Button type="submit" size="sm" disabled={!input.trim()}>
+            <Button type="submit" size="sm" disabled={!online || !input.trim()}>
               {t.ask}
             </Button>
           )}

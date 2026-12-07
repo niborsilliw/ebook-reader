@@ -143,6 +143,8 @@ const en = {
 
   // errors from the server
   stillIndexingShort: "This book is still being indexed.",
+  offlineSave: "you’re offline. Try again when you’re connected.",
+  offlineAssistant: "You’re offline, so Nancy can’t answer just now. Keep reading: she’ll be back as soon as you’re connected.",
   searchFailed: "Couldn't search this book right now. Try again.",
   rateLimited: "The AI service is rate-limited right now (Mistral quota). Try again in a minute.",
   dailyLimit: (n: number) => `That’s ${n} questions today, the most Nancy can answer in a day during the beta. Ask again after midnight.`,
@@ -284,6 +286,8 @@ const es: Strings = {
   bibDownloaded: (file) => `No se pudo copiar, así que se ha descargado como ${file}`,
 
   stillIndexingShort: "Este libro todavía se está indexando.",
+  offlineSave: "no tienes conexión. Vuelve a intentarlo cuando la tengas.",
+  offlineAssistant: "No tienes conexión, así que Nancy no puede responder ahora mismo. Sigue leyendo: volverá en cuanto tengas conexión.",
   searchFailed: "Ahora mismo no se puede buscar en este libro. Inténtalo de nuevo.",
   rateLimited: "El servicio de IA está saturado ahora mismo (cuota de Mistral). Inténtalo dentro de un minuto.",
   dailyLimit: (n: number) => `Ya son ${n} preguntas hoy, el máximo diario de Nancy durante la beta. Vuelve a preguntar después de medianoche.`,
@@ -422,6 +426,8 @@ const ca: Strings = {
   bibDownloaded: (file) => `No s’ha pogut copiar, així que s’ha baixat com a ${file}`,
 
   stillIndexingShort: "Aquest llibre encara s’està indexant.",
+  offlineSave: "no tens connexió. Torna-ho a provar quan en tinguis.",
+  offlineAssistant: "No tens connexió, així que la Nancy no pot respondre ara mateix. Continua llegint: tornarà tan bon punt tinguis connexió.",
   searchFailed: "Ara mateix no es pot buscar en aquest llibre. Torna-ho a provar.",
   rateLimited: "El servei d’IA està saturat ara mateix (quota de Mistral). Torna-ho a provar d’aquí a un minut.",
   dailyLimit: (n: number) => `Ja són ${n} preguntes avui, el màxim diari de Nancy durant la beta. Torna a preguntar després de mitjanit.`,

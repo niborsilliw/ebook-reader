@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Toaster } from "@/components/ui/sonner";
+import { OfflineKeeper } from "@/components/offline-keeper";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { LanguageProvider } from "@/lib/i18n/client";
 import { getLang } from "@/lib/i18n/server";
@@ -33,6 +34,7 @@ export default async function RootLayout({
         <LanguageProvider lang={lang}>
           <TooltipProvider>{children}</TooltipProvider>
           <Toaster />
+          <OfflineKeeper />
         </LanguageProvider>
       </body>
     </html>

@@ -7,6 +7,7 @@ import type { TocEntry } from "@/lib/epub/parse";
 import type { Highlight } from "@/lib/notes/types";
 import { colorFill } from "@/lib/notes/colors";
 import * as db from "@/lib/data/actions";
+import { keepPosition, startPosition } from "@/lib/reader/local-position";
 import { IMAGE_PAGE_STYLES, markImagePage } from "@/lib/reader/image-pages";
 import { BODY_FONT, installBodyFont } from "@/lib/reader/fonts";
 import { hideScrollbars } from "@/lib/reader/scrollbars";
@@ -216,17 +217,22 @@ export function EpubViewer({
       if (!pos || pos.cfi === lastSavedCfi) return;
       lastSavedCfi = pos.cfi;
       saving = true;
-      void db.savePosition(bookId, pos).then(({ data, error }) => {
-          saving = false;
+      void db
+        .savePosition(bookId, pos)
+        .then(({ data, error }) => {
           if (error) {
             console.error("save position failed", error.message);
             lastSavedCfi = null; // retry on the next move
           } else if (data) {
             knownAt = data.updated_at; // our own save: don't follow it
           }
-        });
+        })
+        // Offline the request never leaves; the device copy holds the place.
+        .catch(() => (lastSavedCfi = null))
+        .finally(() => (saving = false));
     };
     const schedule = (pos: Position) => {
+      keepPosition(bookId, pos.cfi);
       pending = pos;
       clearTimeout(timer);
       timer = setTimeout(flush, SAVE_DEBOUNCE_MS);
@@ -690,13 +696,15 @@ export function EpubViewer({
           return landed;
         };
 
-        if (initialCfi) {
+        // The newer of the database's place and this device's (see local-position.ts).
+        const startCfi = startPosition(bookId, initialCfi, initialPositionAt);
+        if (startCfi) {
           try {
-            const landed = await displayAt(initialCfi);
-            if (landed.ok) anchor = initialCfi;
+            const landed = await displayAt(startCfi);
+            if (landed.ok) anchor = startCfi;
             else console.warn("[reader] restore landed on a page that doesn't contain the saved position", landed.where);
           } catch (err) {
-            console.error("[reader] saved position could not be displayed; opening at the start", initialCfi, err);
+            console.error("[reader] saved position could not be displayed; opening at the start", startCfi, err);
             await rendition.display();
           }
         } else {
@@ -735,7 +743,7 @@ export function EpubViewer({
         // will overwrite the other device's position when it saves.
         let pulling = false;
         pull = async () => {
-          if (cancelled || pulling || saving || pending || document.visibilityState === "hidden") return;
+          if (cancelled || pulling || saving || pending || document.visibilityState === "hidden" || !navigator.onLine) return;
           pulling = true;
           try {
             const { data, error } = await db.getPosition(bookId);
@@ -793,7 +801,8 @@ export function EpubViewer({
     // Progress locations are expensive to compute for long books: cache them
     // next to the EPUB after the first open.
     async function loadLocations(b: Book) {
-      const cached = await db.loadLocations(bookId);
+      // Offline the cache can't be reached; work them out here instead.
+      const cached = await db.loadLocations(bookId).catch(() => null);
       if (cached) {
         try {
           b.locations.load(cached);
@@ -804,7 +813,7 @@ export function EpubViewer({
       }
       await b.locations.generate(LOCATION_CHARS);
       if (cancelled) return;
-      await db.saveLocations(bookId, b.locations.save());
+      await db.saveLocations(bookId, b.locations.save()).catch(() => {});
     }
 
     const onWindowKey = (e: KeyboardEvent) => {

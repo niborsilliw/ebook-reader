@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useStrings } from "@/lib/i18n/client";
+import { useOnline } from "@/lib/use-online";
 import { listConversations, listMessages } from "@/lib/data/actions";
 import type { Citation } from "@/lib/rag/types";
 import type { WebPage } from "@/lib/cite/bibtex";
@@ -35,6 +36,7 @@ export function AssistantPanel({ bookId, bookTitle, ready, getCurrentHref, onCit
   const [thread, setThread] = useState<Thread>(newThread);
   const [loadingThread, setLoadingThread] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const online = useOnline();
 
   const loadConversations = useCallback(async () => {
     const { data, error } = await listConversations(bookId);
@@ -48,9 +50,10 @@ export function AssistantPanel({ bookId, bookTitle, ready, getCurrentHref, onCit
     setConversations(data ?? []);
   }, [bookId, t]);
 
+  // Offline, there's nothing to load (the thread says why); back online, load.
   useEffect(() => {
-    void loadConversations();
-  }, [loadConversations]);
+    if (online) void loadConversations();
+  }, [loadConversations, online]);
 
   async function openConversation(id: string) {
     if (!id) return setThread(newThread());
@@ -103,7 +106,7 @@ export function AssistantPanel({ bookId, bookTitle, ready, getCurrentHref, onCit
           className="h-8 min-w-0 flex-1 truncate rounded-md border bg-background px-2 text-sm"
           value={thread.conversationId ?? ""}
           onChange={(e) => void openConversation(e.target.value)}
-          disabled={!ready}
+          disabled={!ready || !online}
         >
           <option value="">{t.newConversation}</option>
           {conversations.map((c) => (
@@ -122,7 +125,7 @@ export function AssistantPanel({ bookId, bookTitle, ready, getCurrentHref, onCit
         )}
       </div>
 
-      {loadError && <p className="border-b px-4 py-2 text-sm text-destructive">{loadError}</p>}
+      {loadError && online && <p className="border-b px-4 py-2 text-sm text-destructive">{loadError}</p>}
 
       {!ready ? (
         <p className="p-4 text-sm text-muted-foreground">{t.stillIndexing}</p>
