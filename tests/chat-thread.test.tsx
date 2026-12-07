@@ -146,7 +146,7 @@ describe("the assistant offline", () => {
   it("tells the reader why she can't answer, and comes back when the connection does", async () => {
     setOnline(false);
     await ask("What does this mean?");
-    expect(container.textContent).toContain("You’re offline, so Nancy can’t answer just now.");
+    expect(container.textContent).toContain("You’re offline, so Nancy can’t respond just now.");
     expect(container.querySelector("textarea")!.disabled).toBe(true);
     setOnline(true);
     expect(container.textContent).not.toContain("You’re offline");
@@ -158,7 +158,7 @@ describe("the assistant offline", () => {
       throw new TypeError("Failed to fetch");
     });
     await ask("What does this mean?");
-    expect(container.textContent).toContain("You’re offline, so Nancy can’t answer just now.");
+    expect(container.textContent).toContain("You’re offline, so Nancy can’t respond just now.");
     expect(container.textContent).not.toContain("Failed to fetch");
   });
 });
