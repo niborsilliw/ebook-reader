@@ -98,17 +98,6 @@ export async function listMessages(conversationId: string) {
   return error ? fail(error) : ok(data);
 }
 
-/** Every answer about this book, oldest first, for the Sources list. */
-export async function listBookSources(bookId: string) {
-  const { data, error } = await (await createClient())
-    .from("messages")
-    .select("content, citations, web_sources, conversations!inner(book_id)")
-    .eq("conversations.book_id", bookId)
-    .eq("role", "assistant")
-    .order("created_at");
-  return error ? fail(error) : ok(data.map(({ content, citations, web_sources }) => ({ content, citations, web_sources })));
-}
-
 // --- page-number cache -----------------------------------------------------
 // Working out page numbers for a long book is slow, so the result is kept
 // next to the EPUB after the first open.

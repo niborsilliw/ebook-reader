@@ -70,12 +70,6 @@ describe("the notes drawer's academic row", () => {
           onCite={() => {}}
           onDeleteHighlight={() => {}}
           onDeleteBookmark={() => {}}
-          sources={{ chapters: [], web: [] }}
-          bookTitle="The Stranger"
-          onGoToChapter={() => {}}
-          onCiteBook={() => {}}
-          onCitePage={() => {}}
-          onExport={() => {}}
           {...props}
         />,
       ),
@@ -211,62 +205,5 @@ describe("Share on an assistant reply", () => {
     render();
     await act(async () => shareButton()!.click());
     expect(toast.error).toHaveBeenCalledWith("Couldn’t share this reply.");
-  });
-});
-
-describe("the notes drawer's Sources list", () => {
-  const sources = {
-    chapters: [{ href: "ch1.xhtml", chapter: "Part One, 1", times: 2 }],
-    web: [{ href: "https://plato.stanford.edu/entries/arendt/", host: "plato.stanford.edu", page: { url: "https://plato.stanford.edu/entries/arendt/", title: "Hannah Arendt" } }],
-  };
-  const render = (props: Partial<Parameters<typeof NotesPanel>[0]>) =>
-    act(() =>
-      root.render(
-        <NotesPanel
-          highlights={[]}
-          bookmarks={[]}
-          activeId={null}
-          focusNote={0}
-          onActivate={() => {}}
-          onSaveNote={async () => true}
-          onSetVerified={() => {}}
-          onCite={() => {}}
-          onDeleteHighlight={() => {}}
-          onDeleteBookmark={() => {}}
-          sources={sources}
-          bookTitle="The Stranger"
-          onGoToChapter={() => {}}
-          onCiteBook={() => {}}
-          onCitePage={() => {}}
-          onExport={() => {}}
-          {...props}
-        />,
-      ),
-    );
-
-  it("lists cited chapters and pages; a chapter jumps there, Cite and Export do their jobs", () => {
-    const onGoToChapter = vi.fn();
-    const onCitePage = vi.fn();
-    const onCiteBook = vi.fn();
-    const onExport = vi.fn();
-    render({ onGoToChapter, onCitePage, onCiteBook, onExport });
-    expect(container.textContent).toContain("Part One, 1· twice".replace("twice", "2 times"));
-    act(() => [...container.querySelectorAll("button")].find((b) => b.textContent?.startsWith("Part One, 1"))!.click());
-    expect(onGoToChapter).toHaveBeenCalledWith("ch1.xhtml");
-    expect(container.querySelector('a[href="https://plato.stanford.edu/entries/arendt/"]')?.textContent).toContain("Hannah Arendt");
-    act(() => button("Cite").click());
-    expect(onCitePage).toHaveBeenCalledWith(sources.web[0]);
-    act(() => button("Cite this").click());
-    expect(onCiteBook).toHaveBeenCalled();
-    act(() => button("Export all (.bib)").click());
-    expect(onExport).toHaveBeenCalled();
-  });
-
-  it("says when nothing is cited yet, and holds Export while loading", () => {
-    render({ sources: { chapters: [], web: [] } });
-    expect(container.textContent).toContain("Nothing cited yet");
-    render({ sources: null });
-    expect(container.textContent).toContain("Gathering sources…");
-    expect(button("Export all (.bib)").disabled).toBe(true);
   });
 });
