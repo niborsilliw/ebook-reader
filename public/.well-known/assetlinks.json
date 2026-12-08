@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.acmetoolcompany.nancy",
+      "sha256_cert_fingerprints": ["A2:57:98:8E:BF:F4:08:42:C7:44:33:49:0A:B3:33:78:83:68:B3:B2:CB:8E:E4:87:5A:A8:0B:49:B8:FD:B2:1B"]
+    }
+  }
+]
