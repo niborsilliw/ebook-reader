@@ -13,6 +13,10 @@ npm run lint
 
 Every push to `main` deploys to production (Vercel).
 
+## Shipping
+
+Robin works only from the Claude chat; Claude does the implementation and pushes. Before every push, run `npm test`, `npm run typecheck` and `npm run lint` (about a minute together) and fix anything that fails. Small, low-risk fixes go straight to `main`. Larger changes (data, auth, the chapter sandbox, the service worker, anything touching many files) go on a branch with a pull request so Robin can check the Vercel preview first.
+
 ## Reader layout
 
 - `components/reader/reader-shell.tsx`: the reader screen. It owns the drawers, the keyboard shortcuts and the text size.
