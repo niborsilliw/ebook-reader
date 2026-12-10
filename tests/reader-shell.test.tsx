@@ -191,9 +191,9 @@ describe("summoning the drawers", () => {
     act(() => container.querySelector<HTMLButtonElement>('button[aria-label="Contents and library"]')!.click());
     expect(open("contents-drawer")).toBe(true);
     // The buttons go while a drawer is open, and come back when it closes.
-    expect(container.querySelector('button[aria-label="Notes and assistant"]')).toBeNull();
+    expect(container.querySelector('button[aria-label="Notes and companion"]')).toBeNull();
     press({ key: "Escape" });
-    act(() => container.querySelector<HTMLButtonElement>('button[aria-label="Notes and assistant"]')!.click());
+    act(() => container.querySelector<HTMLButtonElement>('button[aria-label="Notes and companion"]')!.click());
     expect(open("notes-drawer")).toBe(true);
   });
 });

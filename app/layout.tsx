@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   title: { default: "Nancy", template: "%s · Nancy" },
   applicationName: "Nancy",
   appleWebApp: { capable: true, title: "Nancy", statusBarStyle: "default" },
-  description: "EPUB reader with a research assistant",
+  description: "EPUB reader with a reading companion",
 };
 
 export default async function RootLayout({
