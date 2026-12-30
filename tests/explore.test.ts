@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { exploreText, forgetWaiting, keepWaiting, loadWaiting, WAITING_MS } from "@/lib/reader/explore";
+import { AIS, exploreText, filledLink, forgetWaiting, keepWaiting, loadWaiting, WAITING_MS } from "@/lib/reader/explore";
 import { memoryStorage } from "./helpers/storage";
 
 beforeEach(() => vi.stubGlobal("localStorage", memoryStorage()));
@@ -20,6 +20,21 @@ describe("what leaves Nancy", () => {
     const text = exploreText("a".repeat(5000), { title: "Untitled", author: null, chapter: null });
     expect(text.endsWith("…”\n\nUntitled")).toBe(true);
     expect(text.length).toBeLessThan(1520);
+  });
+});
+
+describe("a link with the passage in it", () => {
+  const from = { title: "Pride and Prejudice", author: "Jane Austen", chapter: "Chapter 1" };
+  const names = (text: string) => AIS.filter((ai) => filledLink(ai, text)).map((ai) => ai.name);
+
+  it("fills in the AIs that allow it, leaving room for a question, even for the longest English passage", () => {
+    const text = exploreText("It is a truth universally acknowledged. ".repeat(60), from);
+    expect(names(text)).toEqual(["ChatGPT", "Claude", "Mistral"]);
+    expect(new URL(filledLink(AIS[0], text)!).searchParams.get("prompt")).toBe(`${text}\n\n`);
+  });
+
+  it("is never cut to fit: a passage too long for an address is pasted instead", () => {
+    expect(names(exploreText("Все счастливые семьи похожи друг на друга. ".repeat(20), from))).toEqual([]);
   });
 });
 

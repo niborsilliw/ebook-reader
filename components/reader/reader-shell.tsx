@@ -100,7 +100,7 @@ export function ReaderShell({
   // back to, and the selection whose text has just been copied to take there.
   const [waiting, setWaiting] = useState<WaitingPlace | null>(null);
   const [focusWaiting, setFocusWaiting] = useState(0);
-  const [copied, setCopied] = useState<BookSelection | null>(null);
+  const [copied, setCopied] = useState<{ from: BookSelection; text: string } | null>(null);
   const [textSize, setTextSize] = useState<TextSize>("default");
   const api = useRef<ReaderApi | null>(null);
   const currentHref = useRef<string | null>(null);
@@ -165,7 +165,7 @@ export function ReaderShell({
 
   // Out: the phone's share menu, which lists the reader's own apps. Where
   // there is none (a computer), the passage is copied and the bar offers
-  // somewhere to paste it. Called straight from the click: both the share
+  // AIs to take it to. Called straight from the click: both the share
   // menu and the clipboard need the reader's gesture.
   async function explore(sel: BookSelection) {
     const text = exploreText(sel.text, { title, author, chapter: sel.chapter });
@@ -189,7 +189,7 @@ export function ReaderShell({
       return void toast.error(t.passageCopyFailed);
     }
     hold();
-    setCopied(sel);
+    setCopied({ from: sel, text });
   }
 
   // Back: the mark in the margin opens the notes, ready for one note.
@@ -415,7 +415,7 @@ export function ReaderShell({
           onHighlight={(color) => void saveHighlight(selection, color)}
           onAsk={() => openDrawer("right", "assistant")}
           onExplore={() => void explore(selection)}
-          copied={copied === selection}
+          copied={copied?.from === selection ? copied.text : null}
           onLeave={() => done(selection)}
         />
       )}

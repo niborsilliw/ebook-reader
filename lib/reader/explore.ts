@@ -55,14 +55,41 @@ export function exploreText(passage: string, from: { title: string; author: stri
   return `${marked}\n\n${[from.title, from.author, from.chapter].filter(Boolean).join(", ")}`;
 }
 
-/** Offered on a computer, where there is no share menu listing the reader's apps. */
-export const AIS = [
-  { name: "ChatGPT", url: "https://chatgpt.com/" },
-  { name: "Claude", url: "https://claude.ai/new" },
+/**
+ * Offered on a computer, where there is no share menu listing the reader's
+ * apps. `fill` is the address that opens the AI with a message already in its
+ * box, unsent; where there is none, the reader pastes. These are undocumented,
+ * so check them by hand when changing one. ChatGPT's is `prompt`, not `q`:
+ * `q` sends the message at once when the reader is signed out.
+ */
+export const AIS: readonly { name: string; url: string; fill?: string }[] = [
+  { name: "ChatGPT", url: "https://chatgpt.com/", fill: "https://chatgpt.com/?prompt=" },
+  { name: "Claude", url: "https://claude.ai/new", fill: "https://claude.ai/new?q=" },
+  { name: "Mistral", url: "https://chat.mistral.ai/chat", fill: "https://chat.mistral.ai/chat?q=" },
   { name: "Gemini", url: "https://gemini.google.com/app" },
-  { name: "Mistral", url: "https://chat.mistral.ai/chat" },
   { name: "DeepSeek", url: "https://chat.deepseek.com/" },
-] as const;
+];
+
+/** Longest address used. The longest English passage fits; other alphabets take more room per letter. */
+export const FILL_MAX_CHARS = 2500;
+
+/**
+ * The address that opens an AI with the passage in its message box, and room
+ * below for the reader's question. Null when it has to be pasted: the AI can't
+ * be filled in, or the passage is too long (it is never cut to fit). This puts
+ * the passage in a web address, so never use it for copy-protected (LCP) books.
+ */
+export function filledLink(ai: { fill?: string }, text: string) {
+  if (!ai.fill) return null;
+  const link = ai.fill + encodeURIComponent(`${text}\n\n`);
+  return link.length <= FILL_MAX_CHARS ? link : null;
+}
+
+/** The keys that paste on this computer; null on a touch screen, which has none. */
+export function pasteKeys() {
+  if (window.matchMedia("(pointer: coarse)").matches) return null;
+  return /Mac/.test(navigator.userAgent) ? "⌘V" : "Ctrl+V";
+}
 
 /** Whether to hand the passage to the system's share menu: on touch screens that have one. */
 export function hasShareMenu() {

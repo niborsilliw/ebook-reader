@@ -245,14 +245,26 @@ describe("exploring further with another AI", () => {
     await explore();
     expect(copy).toHaveBeenCalledWith(OUT);
     const links = [...container.querySelectorAll<HTMLAnchorElement>('a[target="_blank"]')];
-    expect(links.map((a) => a.textContent)).toEqual(["ChatGPT", "Claude", "Gemini", "Mistral", "DeepSeek"]);
-    expect(links.every((a) => !a.href.includes("sky") && a.rel.includes("noreferrer"))).toBe(true);
+    expect(links.map((a) => a.textContent)).toEqual(["ChatGPT", "Claude", "Mistral"]);
+    expect(links.every((a) => a.href.endsWith(encodeURIComponent(`${OUT}\n\n`)) && a.rel.includes("noreferrer"))).toBe(true);
     expect(viewer.props!.waitingCfi).toBe(SEL.cfiRange);
     expect(kept()).toContain(SEL.cfiRange);
     expect(saves.rows).toHaveLength(0); // nothing reaches the database
 
     act(() => button("Somewhere else").click());
+    expect(container.textContent).toContain("Press Ctrl+V to paste it wherever you like.");
+    act(() => button("OK").click());
+    expect(button("OK")).toBeUndefined();
     expect(button("Explore further")).toBeUndefined();
+  });
+
+  it("says to paste, before leaving, where the message can't be filled in", async () => {
+    device(false, { userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)" });
+    await explore();
+    act(() => button("Gemini").click());
+    expect(container.querySelector('[role="status"]')!.textContent).toContain("Your passage is copiedWhen Gemini opens, press ⌘V to paste it in.");
+    const links = [...container.querySelectorAll<HTMLAnchorElement>('a[target="_blank"]')];
+    expect(links.map((a) => [a.textContent, a.href])).toEqual([["Open Gemini", "https://gemini.google.com/app"]]);
   });
 
   it("on a phone, uses the share menu, and leaves no mark if it is dismissed", async () => {
