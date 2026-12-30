@@ -1,40 +1,42 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AIS, exploreText, filledLink, forgetWaiting, keepWaiting, loadWaiting, WAITING_MS } from "@/lib/reader/explore";
+import { strings } from "@/lib/i18n/strings";
 import { memoryStorage } from "./helpers/storage";
 
 beforeEach(() => vi.stubGlobal("localStorage", memoryStorage()));
 
+const t = strings("en");
+const BOOK = { title: "The Stranger", author: "Albert Camus", chapter: "Part One" };
+const TURN = { passage: "Maman died today.", question: "Why so flat?", answer: "He *won't* perform grief [1]." };
+
 describe("what leaves Nancy", () => {
-  it("is the passage and where it is from, nothing else", () => {
-    expect(exploreText("Maman died\n  today.", { title: "The Stranger", author: "Albert Camus", chapter: "Part One" })).toBe(
-      "“Maman died today.”\n\nThe Stranger, Albert Camus, Part One",
+  it("is the passage and where it is from, the question, and the answer without its marks", () => {
+    expect(exploreText(TURN, BOOK, t)).toBe(
+      "“Maman died today.”\n\nThe Stranger, Albert Camus, Part One\n\nI asked: Why so flat?\n\nNancy, my reading companion, answered:\nHe won't perform grief.",
     );
   });
 
   it("doesn't put quotation marks round dialogue that has its own", () => {
-    expect(exploreText("“But it is,” returned she.", { title: "P", author: null, chapter: null })).toBe("“But it is,” returned she.\n\nP");
+    expect(exploreText({ ...TURN, passage: "“But it is,” returned she." }, BOOK, t)).toMatch(/^“But it is,” returned she\.\n/);
   });
 
-  it("leaves out what isn't known, and clips a very long passage", () => {
-    const text = exploreText("a".repeat(5000), { title: "Untitled", author: null, chapter: null });
-    expect(text.endsWith("…”\n\nUntitled")).toBe(true);
-    expect(text.length).toBeLessThan(1520);
+  it("leaves out what isn't known", () => {
+    expect(exploreText({ ...TURN, passage: null }, { title: "Untitled", author: null, chapter: null }, t)).toMatch(/^Untitled\n\nI asked:/);
   });
 });
 
-describe("a link with the passage in it", () => {
-  const from = { title: "Pride and Prejudice", author: "Jane Austen", chapter: "Chapter 1" };
+describe("a link with the text in it", () => {
   const names = (text: string) => AIS.filter((ai) => filledLink(ai, text)).map((ai) => ai.name);
 
-  it("fills in the AIs that allow it, leaving room for a question, even for the longest English passage", () => {
-    const text = exploreText("It is a truth universally acknowledged. ".repeat(60), from);
+  it("fills in the AIs that allow it, leaving room for a question", () => {
+    const text = exploreText({ ...TURN, passage: "It is a truth. ".repeat(100), answer: "He is in want of a wife. ".repeat(100) }, BOOK, t);
     expect(names(text)).toEqual(["ChatGPT", "Claude", "Mistral"]);
     expect(new URL(filledLink(AIS[0], text)!).searchParams.get("prompt")).toBe(`${text}\n\n`);
   });
 
-  it("is never cut to fit: a passage too long for an address is pasted instead", () => {
-    expect(names(exploreText("Все счастливые семьи похожи друг на друга. ".repeat(20), from))).toEqual([]);
+  it("is never cut to fit: text too long for an address is pasted instead", () => {
+    expect(names(exploreText({ ...TURN, answer: "Все счастливые семьи похожи друг на друга. ".repeat(40) }, BOOK, t))).toEqual([]);
   });
 });
 

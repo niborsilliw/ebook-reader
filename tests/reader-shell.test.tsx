@@ -217,7 +217,8 @@ describe("exploring further with another AI", () => {
     rect: { left: 10, right: 50, top: 100, bottom: 120 },
     clear: () => {},
   };
-  const OUT = "“The sky was already filled with light.”\n\nThe Stranger, Albert Camus, Part One";
+  const OUT =
+    "“The sky was already filled with light.”\n\nThe Stranger, Albert Camus, Part One\n\nI asked: What is he feeling?\n\nNancy, my reading companion, answered:\nHe is at peace.";
   const button = (name: string) => [...container.querySelectorAll("button")].find((b) => b.textContent === name)!;
   const settle = () => act(() => new Promise<void>((r) => setTimeout(r, 0)));
   const kept = () => localStorage.getItem("nancy:explore:22222222-2222-4222-8222-222222222222");
@@ -230,17 +231,22 @@ describe("exploring further with another AI", () => {
   };
   const explore = async () => {
     act(() => viewer.props!.onSelection(SEL));
-    act(() => button("Explore further").click());
-    await settle();
+    expect(container.querySelector('[role="toolbar"]')!.textContent).toBe("Ask"); // one path: ask first
+    act(() => button("Ask").click());
+    await ask("What is he feeling?");
+    await act(async () => button("Explore further").click());
   };
 
   beforeEach(() => {
     saves.rows = [];
     saves.fail = false;
     copy = vi.fn(async () => {});
+    vi.stubGlobal("fetch", async () =>
+      new Response('data: {"type":"text-start"}\ndata: {"type":"text-delta","delta":"He is *at peace* [1]."}\ndata: [DONE]\n'),
+    );
   });
 
-  it("on a computer, copies the passage, offers places to paste it, and holds the place on this device", async () => {
+  it("on a computer, copies the exchange, offers places to take it, and holds the place on this device", async () => {
     device(false, { share: vi.fn() });
     await explore();
     expect(copy).toHaveBeenCalledWith(OUT);
@@ -255,14 +261,31 @@ describe("exploring further with another AI", () => {
     expect(container.textContent).toContain("Press Ctrl+V to paste it wherever you like.");
     act(() => button("OK").click());
     expect(button("OK")).toBeUndefined();
-    expect(button("Explore further")).toBeUndefined();
+  });
+
+  it("takes a follow-up out with the passage it is still about", async () => {
+    device(false, {});
+    await explore();
+    await ask("And after that?");
+    const buttons = [...container.querySelectorAll("button")].filter((b) => b.textContent === "Explore further");
+    expect(buttons).toHaveLength(2);
+    await act(async () => buttons[1].click());
+    expect(copy).toHaveBeenLastCalledWith(OUT.replace("What is he feeling?", "And after that?"));
+  });
+
+  it("takes out a question that had no passage, with nowhere in the book to hold", async () => {
+    device(false, {});
+    await ask("Who is Marie?");
+    await act(async () => button("Explore further").click());
+    expect(copy).toHaveBeenCalledWith(expect.stringMatching(/^The Stranger, Albert Camus\n\nI asked: Who is Marie\?/));
+    expect(viewer.props!.waitingCfi).toBeNull();
   });
 
   it("says to paste, before leaving, where the message can't be filled in", async () => {
     device(false, { userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)" });
     await explore();
     act(() => button("Gemini").click());
-    expect(container.querySelector('[role="status"]')!.textContent).toContain("Your passage is copiedWhen Gemini opens, press ⌘V to paste it in.");
+    expect(container.querySelector('[role="status"]')!.textContent).toContain("This is copiedWhen Gemini opens, press ⌘V to paste it in.");
     const links = [...container.querySelectorAll<HTMLAnchorElement>('a[target="_blank"]')];
     expect(links.map((a) => [a.textContent, a.href])).toEqual([["Open Gemini", "https://gemini.google.com/app"]]);
   });

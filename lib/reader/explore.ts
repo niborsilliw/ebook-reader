@@ -1,7 +1,8 @@
-import { PASSAGE_MAX_CHARS } from "@/lib/chat/passage";
+import { plainReply } from "@/lib/chat/plain";
+import type { Strings } from "@/lib/i18n/strings";
 
-// "Explore further": the reader takes a passage to an AI of their own, and may
-// bring one note back. Nancy isn't told where they went. The place they left
+// "Explore further": the reader takes the companion's answer, with the question
+// and passage behind it, to an AI of their own, and may bring one note back. Nancy isn't told where they went. The place they left
 // from is kept on this device only, never in the database; a note they choose
 // to keep is saved like any other.
 
@@ -46,13 +47,27 @@ export function forgetWaiting(bookId: string) {
   }
 }
 
-/** What leaves Nancy: the passage, and where it is from. */
-export function exploreText(passage: string, from: { title: string; author: string | null; chapter: string | null }) {
-  const p = passage.replace(/\s+/g, " ").trim();
-  const quoted = p.length <= PASSAGE_MAX_CHARS ? p : `${p.slice(0, PASSAGE_MAX_CHARS - 1).trimEnd()}…`;
+/** One question to the companion and its answer, with the passage they were about (if any). */
+export type Turn = { passage: string | null; question: string; answer: string };
+
+/** What the reader shell gives the chat, so an answer can be taken further. */
+export type Explore = {
+  /** The text that goes out for this turn. */
+  text: (turn: Turn) => string;
+  /** The reader took it: hold the passage's place in the book. */
+  taken: (turn: Turn) => void;
+};
+
+/** What leaves Nancy: the passage and where it is from, the reader's question, and the companion's answer. */
+export function exploreText(
+  { passage, question, answer }: Turn,
+  from: { title: string; author: string | null; chapter: string | null },
+  t: Pick<Strings, "outAsked" | "outAnswered">,
+) {
   // Dialogue brings its own quotation marks.
-  const marked = /^["“«‘']/.test(quoted) ? quoted : `“${quoted}”`;
-  return `${marked}\n\n${[from.title, from.author, from.chapter].filter(Boolean).join(", ")}`;
+  const quoted = passage && (/^["“«‘']/.test(passage) ? passage : `“${passage}”`);
+  const source = [from.title, from.author, from.chapter].filter(Boolean).join(", ");
+  return [quoted, source, `${t.outAsked} ${question}`, `${t.outAnswered}\n${plainReply(answer)}`].filter(Boolean).join("\n\n");
 }
 
 /**
@@ -70,13 +85,16 @@ export const AIS: readonly { name: string; url: string; fill?: string }[] = [
   { name: "DeepSeek", url: "https://chat.deepseek.com/" },
 ];
 
-/** Longest address used. The longest English passage fits; other alphabets take more room per letter. */
-export const FILL_MAX_CHARS = 2500;
+/**
+ * Longest address used. ChatGPT and Mistral took 7,900 characters whole (Dec
+ * 2026). Most answers in English fit; other alphabets take more room per letter.
+ */
+export const FILL_MAX_CHARS = 7900;
 
 /**
- * The address that opens an AI with the passage in its message box, and room
+ * The address that opens an AI with the text in its message box, and room
  * below for the reader's question. Null when it has to be pasted: the AI can't
- * be filled in, or the passage is too long (it is never cut to fit). This puts
+ * be filled in, or the text is too long (it is never cut to fit). This puts
  * the passage in a web address, so never use it for copy-protected (LCP) books.
  */
 export function filledLink(ai: { fill?: string }, text: string) {

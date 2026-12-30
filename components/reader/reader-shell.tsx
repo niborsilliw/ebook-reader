@@ -24,7 +24,8 @@ import { PENCIL, type HighlightColor } from "@/lib/notes/colors";
 import { compareCfi } from "@/lib/notes/order";
 import { bookBibtex } from "@/lib/cite/bibtex";
 import { copyBib } from "@/lib/cite/copy";
-import { exploreText, forgetWaiting, hasShareMenu, keepWaiting, loadWaiting, type WaitingPlace } from "@/lib/reader/explore";
+import { exploreText, forgetWaiting, keepWaiting, loadWaiting, type Explore, type WaitingPlace } from "@/lib/reader/explore";
+import { splitPassage, withPassage } from "@/lib/chat/passage";
 import { loadTextSize, nextTextSize, saveTextSize, textScale, type TextSize } from "@/lib/reader/text-size";
 
 // epub.js touches `window` at import time.
@@ -97,10 +98,10 @@ export function ReaderShell({
   // or the reader turns the page.
   const [askAbout, setAskAbout] = useState<string | null>(null);
   // "Explore further": the passage taken to another AI, which a note may come
-  // back to, and the selection whose text has just been copied to take there.
+  // back to, and where each passage picked from the book is, by its words.
   const [waiting, setWaiting] = useState<WaitingPlace | null>(null);
   const [focusWaiting, setFocusWaiting] = useState(0);
-  const [copied, setCopied] = useState<{ from: BookSelection; text: string } | null>(null);
+  const places = useRef(new Map<string, Omit<WaitingPlace, "at">>());
   const [textSize, setTextSize] = useState<TextSize>("default");
   const api = useRef<ReaderApi | null>(null);
   const currentHref = useRef<string | null>(null);
@@ -119,7 +120,9 @@ export function ReaderShell({
 
   const onSelection = useCallback((sel: BookSelection | null) => {
     setSelection(sel);
-    if (sel) setAskAbout(sel.text);
+    if (!sel) return;
+    setAskAbout(sel.text);
+    places.current.set(asSent(sel.text), { cfiRange: sel.cfiRange, text: sel.text, chapter: sel.chapter });
   }, []);
 
   // A bookmark marks the page it falls on, wherever the page breaks are on
@@ -163,34 +166,26 @@ export function ReaderShell({
     done(sel);
   }
 
-  // Out: the phone's share menu, which lists the reader's own apps. Where
-  // there is none (a computer), the passage is copied and the bar offers
-  // AIs to take it to. Called straight from the click: both the share
-  // menu and the clipboard need the reader's gesture.
-  async function explore(sel: BookSelection) {
-    const text = exploreText(sel.text, { title, author, chapter: sel.chapter });
-    const hold = () => {
-      const place = { cfiRange: sel.cfiRange, text: sel.text, chapter: sel.chapter, at: Date.now() };
+  // Out: from under the companion's answer. The place is held only for a
+  // passage picked from the book since it was opened, or one highlighted: a
+  // saved conversation keeps the words of a passage, not where they were.
+  const placeOf = (passage: string | null) => {
+    if (!passage) return null;
+    const picked = places.current.get(passage);
+    if (picked) return picked;
+    const h = highlights.find((x) => asSent(x.text) === passage);
+    return h ? { cfiRange: h.cfi_range, text: h.text, chapter: h.chapter_title } : null;
+  };
+  const explore: Explore = {
+    text: (turn) => exploreText(turn, { title, author, chapter: placeOf(turn.passage)?.chapter ?? null }, t),
+    taken: ({ passage }) => {
+      const from = placeOf(passage);
+      if (!from) return;
+      const place = { ...from, at: Date.now() };
       keepWaiting(bookId, place);
       setWaiting(place);
-    };
-    if (hasShareMenu()) {
-      try {
-        await navigator.share({ text });
-        hold();
-        return done(sel);
-      } catch (err) {
-        if ((err as Error)?.name === "AbortError") return; // changed their mind
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      return void toast.error(t.passageCopyFailed);
-    }
-    hold();
-    setCopied({ from: sel, text });
-  }
+    },
+  };
 
   // Back: the mark in the margin opens the notes, ready for one note.
   const openWaiting = () => {
@@ -414,9 +409,6 @@ export function ReaderShell({
           busy={saving}
           onHighlight={(color) => void saveHighlight(selection, color)}
           onAsk={() => openDrawer("right", "assistant")}
-          onExplore={() => void explore(selection)}
-          copied={copied?.from === selection ? copied.text : null}
-          onLeave={() => done(selection)}
         />
       )}
 
@@ -521,12 +513,16 @@ export function ReaderShell({
             onCite={(href) => api.current?.goTo(href)}
             passage={askAbout}
             onPassageUsed={() => setAskAbout(null)}
+            explore={explore}
           />
         </div>
       </Drawer>
     </div>
   );
 }
+
+/** A passage's words as they come back out of a sent message. */
+const asSent = (text: string) => splitPassage(withPassage(text, "?")).passage ?? "";
 
 /** Which tab of the notes and assistant drawer a key press toggles, if it is one of the reader's shortcuts. */
 export function readerShortcut(e: Pick<KeyboardEvent, "key" | "code" | "metaKey" | "ctrlKey" | "shiftKey" | "altKey">) {
