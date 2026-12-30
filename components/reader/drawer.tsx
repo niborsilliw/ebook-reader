@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 import { msSinceTouch } from "@/lib/reader/last-touch";
 
@@ -30,6 +30,33 @@ export function Drawer({ id, side, open, label, onClose, className, children }: 
   useLayoutEffect(() => {
     if (open) openedAt.current = performance.now();
   }, [open]);
+
+  // The keyboard goes with the drawer: into it when it opens (the panel itself,
+  // not a text field, which would bring up a phone's keyboard), and back to
+  // where it was when it closes.
+  const panel = useRef<HTMLElement>(null);
+  const cameFrom = useRef<Element | null>(null);
+  const wasOpen = useRef(false);
+  useLayoutEffect(() => {
+    if (open) cameFrom.current = document.activeElement;
+  }, [open]);
+  useEffect(() => {
+    if (open === wasOpen.current) return;
+    wasOpen.current = open;
+    const focused = document.activeElement;
+    if (open) {
+      // Something inside may have taken it already (a highlight's note field).
+      if (!panel.current?.contains(focused)) panel.current?.focus({ preventScroll: true });
+      return;
+    }
+    if (focused && focused !== document.body && !panel.current?.contains(focused)) return;
+    // The corner button that opened it goes away while a drawer is open, so
+    // look for its replacement.
+    const from = cameFrom.current;
+    const back = from?.isConnected && from !== document.body ? from : document.querySelector(`button[aria-controls="${id}"]`);
+    if (back instanceof HTMLElement) back.focus({ preventScroll: true });
+  }, [open, id]);
+
   const isGhost = () => performance.now() - openedAt.current < GHOST_CLICK_MS && msSinceTouch() < GHOST_CLICK_MS;
 
   return (
@@ -45,11 +72,13 @@ export function Drawer({ id, side, open, label, onClose, className, children }: 
         />
       )}
       <aside
+        ref={panel}
         id={id}
+        tabIndex={-1}
         aria-label={label}
         inert={!open}
         className={cn(
-          "fixed inset-y-0 z-40 flex w-[85%] flex-col overflow-hidden bg-[#fbf9f4] shadow-xl duration-200 ease-out motion-reduce:transition-none",
+          "fixed inset-y-0 z-40 flex w-[85%] flex-col overflow-hidden outline-none bg-[#fbf9f4] shadow-xl duration-200 ease-out motion-reduce:transition-none",
           side === "left" ? "left-0 border-r border-[#e7e2d8]" : "right-0 border-l border-[#e7e2d8]",
           // Visible at once when opening (so it can take focus), but only
           // hidden once the closing slide has finished.

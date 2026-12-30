@@ -344,7 +344,7 @@ export function ReaderShell({
       )}
 
       {/* Like a printed page: the chapter and a page number, nothing to chase. */}
-      <footer className="flex h-9 shrink-0 items-center justify-between gap-4 px-6 font-serif text-xs text-[#8c8478]">
+      <footer className="flex h-9 shrink-0 items-center justify-between gap-4 px-6 font-serif text-xs text-[#6b655c]">
         <span className="truncate italic">{location?.chapter ?? ""}</span>
         <span className="tabular-nums" aria-label={location?.page ? t.page(location.page) : undefined}>
           {location?.page ?? ""}

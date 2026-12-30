@@ -76,8 +76,9 @@ export function ChatThread(props: Props) {
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4" aria-live="polite">
         {messages.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            Ask about <span className="italic">{bookTitle}</span>. Answers come only from the book’s text, with
-            references to the passages used.
+            {t.askIntro[0]}
+            <span className="italic">{bookTitle}</span>
+            {t.askIntro[1]}
           </p>
         ) : (
           <ol className="grid gap-5">
