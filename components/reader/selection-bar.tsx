@@ -112,7 +112,7 @@ export function SelectionBar({ selection, busy, onHighlight, onAsk, onExplore, c
         title={t.askAboutThis}
         className="flex items-center gap-1.5 border-l border-white/15 pr-3.5 pl-3 font-serif hover:bg-white/10"
       >
-        <DialogueIcon className="size-[14px] opacity-80" />
+        <DialogueIcon className="hidden size-[14px] opacity-80 min-[400px]:block" />
         {t.ask}
       </button>
       <button

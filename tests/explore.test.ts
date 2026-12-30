@@ -12,6 +12,10 @@ describe("what leaves Nancy", () => {
     );
   });
 
+  it("doesn't put quotation marks round dialogue that has its own", () => {
+    expect(exploreText("“But it is,” returned she.", { title: "P", author: null, chapter: null })).toBe("“But it is,” returned she.\n\nP");
+  });
+
   it("leaves out what isn't known, and clips a very long passage", () => {
     const text = exploreText("a".repeat(5000), { title: "Untitled", author: null, chapter: null });
     expect(text.endsWith("…”\n\nUntitled")).toBe(true);

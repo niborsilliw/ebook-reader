@@ -50,7 +50,9 @@ export function forgetWaiting(bookId: string) {
 export function exploreText(passage: string, from: { title: string; author: string | null; chapter: string | null }) {
   const p = passage.replace(/\s+/g, " ").trim();
   const quoted = p.length <= PASSAGE_MAX_CHARS ? p : `${p.slice(0, PASSAGE_MAX_CHARS - 1).trimEnd()}…`;
-  return `“${quoted}”\n\n${[from.title, from.author, from.chapter].filter(Boolean).join(", ")}`;
+  // Dialogue brings its own quotation marks.
+  const marked = /^["“«‘']/.test(quoted) ? quoted : `“${quoted}”`;
+  return `${marked}\n\n${[from.title, from.author, from.chapter].filter(Boolean).join(", ")}`;
 }
 
 /** Offered on a computer, where there is no share menu listing the reader's apps. */
