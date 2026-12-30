@@ -624,6 +624,12 @@ export function EpubViewer({
           },
           "p, li, blockquote, dd": { "font-family": "inherit !important", "line-height": "inherit" },
           a: { color: "inherit" },
+          // An <a> with no href is a place marker, not a link. Written <a id="x"/>
+          // in a file named .html, it is read as never closed and wraps the rest
+          // of the chapter, which a book's own a:hover rule then turned red.
+          // Restyled rather than repaired: changing the markup would move the
+          // saved positions and highlights in books already being read.
+          "a:not([href])": { color: "inherit !important", "text-decoration": "inherit !important", background: "none !important" },
           "img, svg, video, table": { "max-width": "100%" },
           pre: { "white-space": "pre-wrap" },
           // Titles are never justified (a short wrapped title would be stretched).
