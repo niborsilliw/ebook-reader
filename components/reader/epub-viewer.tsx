@@ -6,7 +6,7 @@ import ePub, { EpubCFI, type Book, type Contents, type Location, type Rendition 
 import type { TocEntry } from "@/lib/epub/parse";
 import type { Highlight } from "@/lib/notes/types";
 import { colorFill, PENCIL } from "@/lib/notes/colors";
-import * as db from "@/lib/data/actions";
+import * as actions from "@/lib/data/actions";
 import { keepPosition, startPosition } from "@/lib/reader/local-position";
 import { IMAGE_PAGE_STYLES, markImagePage } from "@/lib/reader/image-pages";
 import { BODY_FONT, installBodyFont } from "@/lib/reader/fonts";
@@ -99,6 +99,7 @@ export type ReaderLocation = {
 
 type Props = {
   bookId: string;
+  store?: typeof actions;
   fileUrl: string;
   initialCfi: string | null;
   initialPositionAt: string | null;
@@ -123,7 +124,7 @@ type Props = {
   textScale?: number;
 };
 
-type Position = db.Position;
+type Position = actions.Position;
 type Resizable = { resize(width: number, height: number, cfi?: string): void };
 // The parts of epub.js's (untyped) view manager that move between pages.
 type PageMover = {
@@ -134,6 +135,7 @@ type PageMover = {
 
 export function EpubViewer({
   bookId,
+  store: db = actions,
   fileUrl,
   initialCfi,
   initialPositionAt,
@@ -905,7 +907,7 @@ export function EpubViewer({
       renditionRef.current = null;
       book?.destroy();
     };
-  }, [bookId, fileUrl, initialCfi, initialPositionAt, toc]);
+  }, [bookId, db, fileUrl, initialCfi, initialPositionAt, toc]);
 
   useEffect(() => {
     if (textScaleRef.current === textScale) return;

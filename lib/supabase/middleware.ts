@@ -3,6 +3,8 @@ import { createServerClient } from "@supabase/ssr";
 import { publicEnv } from "@/lib/env";
 
 const PUBLIC_PATHS = ["/login", "/auth/", "/privacy"];
+// The trial page (app/try) is for previews and never opens on the live site.
+if (process.env.VERCEL_ENV !== "production") PUBLIC_PATHS.push("/try");
 // Routes that also accept machine-to-machine calls authenticate themselves
 // (secret header or session), so the middleware lets them through.
 const SELF_AUTHENTICATING = [/^\/api\/books\/[^/]+\/ingest$/];
