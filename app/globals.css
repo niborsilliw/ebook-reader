@@ -159,3 +159,24 @@ html:has(.epub-container) body::-webkit-scrollbar,
 .epub-container .epub-view::-webkit-scrollbar {
   display: none;
 }
+
+/* "Explore further": a pencil tick in the margin beside a passage. epub.js
+   places the element's corner in the middle of the margin; the tick is drawn
+   centred on it, inside a larger area to tap. Fainter while it only holds the
+   reader's place. */
+.epub-container a[data-tick] {
+  width: 28px;
+  height: 32px;
+  margin: -4px 0 0 -14px;
+  cursor: pointer;
+  opacity: 0.85;
+  background: center / 16px no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235f5a52' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 13.5c1.8 1.6 3 3.4 4.2 5.8C11 13 14.6 8 20.5 4'/%3E%3C/svg%3E");
+}
+.epub-container a[data-tick="waiting"] {
+  opacity: 0.45;
+}
+.epub-container a[data-tick]:hover,
+.epub-container a[data-tick]:focus-visible {
+  opacity: 1;
+}

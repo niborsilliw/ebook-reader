@@ -34,6 +34,10 @@ The drawers slide over the page, so it never re-paginates. Contents and library 
 
 There are no edge hover zones and no mid-edge tabs; both were removed. Pages turn with the arrow keys, with invisible margin buttons (`PageButton`), or with touch swipes.
 
+## Explore further
+
+A selected passage can be taken to the reader's own AI (`lib/reader/explore.ts`, `explore` in `reader-shell.tsx`): the share menu on a phone, copy plus a list of AIs on a computer. The place waits on this device only (`nancy:explore:<bookId>`, three days, cleared on sign-out) as a faint pencil tick; one note can be pasted back (`components/notes/bring-back.tsx`) and is saved as a highlight with colour `pencil`, drawn as a tick in the margin (epub.js `mark`, styled in `app/globals.css`). Nothing tells the server that a passage was taken. When LCP-protected books arrive, their text must not go out this way.
+
 ## Offline
 
 `public/sw.js` (registered by `components/offline-keeper.tsx`, production only) keeps the library, every book opened on the device and the app's own files, so reading works without a connection and survives a refresh. Pages come from the network first and fall back to the kept copy. The place in each book is also kept on the device (`lib/reader/local-position.ts`). Without a connection the assistant says it's offline and saves fail with a "you're offline" reason (`lib/data/offline-safe.ts`). Signing out (landing on `/login`) clears what's kept. Bump `VERSION` in `sw.js` to drop every kept copy; to switch it off entirely, replace `sw.js` with one that calls `self.registration.unregister()`. Tests: `tests/service-worker.test.ts`.

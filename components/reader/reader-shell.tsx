@@ -20,10 +20,11 @@ import { NotesPanel } from "@/components/notes/notes-panel";
 import * as actions from "@/lib/data/actions";
 import { offlineSafe } from "@/lib/data/offline-safe";
 import type { Bookmark, Highlight } from "@/lib/notes/types";
-import type { HighlightColor } from "@/lib/notes/colors";
+import { PENCIL, type HighlightColor } from "@/lib/notes/colors";
 import { compareCfi } from "@/lib/notes/order";
 import { bookBibtex } from "@/lib/cite/bibtex";
 import { copyBib } from "@/lib/cite/copy";
+import { exploreText, forgetWaiting, hasShareMenu, keepWaiting, loadWaiting, type WaitingPlace } from "@/lib/reader/explore";
 import { loadTextSize, nextTextSize, saveTextSize, textScale, type TextSize } from "@/lib/reader/text-size";
 
 // epub.js touches `window` at import time.
@@ -92,6 +93,11 @@ export function ReaderShell({
   // what the reader's next question is about, until it is sent, dismissed,
   // or the reader turns the page.
   const [askAbout, setAskAbout] = useState<string | null>(null);
+  // "Explore further": the passage taken to another AI, which a note may come
+  // back to, and the selection whose text has just been copied to take there.
+  const [waiting, setWaiting] = useState<WaitingPlace | null>(null);
+  const [focusWaiting, setFocusWaiting] = useState(0);
+  const [copied, setCopied] = useState<BookSelection | null>(null);
   const [textSize, setTextSize] = useState<TextSize>("default");
   const api = useRef<ReaderApi | null>(null);
   const currentHref = useRef<string | null>(null);
@@ -152,6 +158,67 @@ export function ReaderShell({
     }
     setHighlights((list) => [...list, data]);
     done(sel);
+  }
+
+  // Out: the phone's share menu, which lists the reader's own apps. Where
+  // there is none (a computer), the passage is copied and the bar offers
+  // somewhere to paste it. Called straight from the click: both the share
+  // menu and the clipboard need the reader's gesture.
+  async function explore(sel: BookSelection) {
+    const text = exploreText(sel.text, { title, author, chapter: sel.chapter });
+    const hold = () => {
+      const place = { cfiRange: sel.cfiRange, text: sel.text, chapter: sel.chapter, at: Date.now() };
+      keepWaiting(bookId, place);
+      setWaiting(place);
+    };
+    if (hasShareMenu()) {
+      try {
+        await navigator.share({ text });
+        hold();
+        return done(sel);
+      } catch (err) {
+        if ((err as Error)?.name === "AbortError") return; // changed their mind
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      return void toast.error(t.passageCopyFailed);
+    }
+    hold();
+    setCopied(sel);
+  }
+
+  // Back: the mark in the margin opens the notes, ready for one note.
+  const openWaiting = () => {
+    openDrawer("right", "notes");
+    setFocusWaiting((n) => n + 1);
+  };
+
+  const letGo = () => {
+    forgetWaiting(bookId);
+    setWaiting(null);
+  };
+
+  async function keepBrought(note: string) {
+    if (!waiting) return false;
+    const { data, error } = await db.addHighlight({
+      book_id: bookId,
+      cfi_range: waiting.cfiRange,
+      text: waiting.text,
+      chapter_title: waiting.chapter,
+      color: PENCIL,
+      note,
+    });
+    if (error || !data) {
+      console.error("save brought note failed", error?.message);
+      toast.error(`Couldn’t save the note${error ? `: ${error.message}` : ""}`);
+      return false;
+    }
+    setHighlights((list) => [...list, data]);
+    setActiveNote(data.id);
+    letGo();
+    return true;
   }
 
   // The ribbon: bookmarks the page being read, or removes its bookmark. The
@@ -279,6 +346,7 @@ export function ReaderShell({
 
   // Stored in this browser, so read after the first (server-matching) render.
   useEffect(() => setTextSize(loadTextSize()), []);
+  useEffect(() => setWaiting(loadWaiting(bookId)), [bookId]);
 
   const cycleTextSize = () => {
     const next = nextTextSize(textSize);
@@ -322,6 +390,8 @@ export function ReaderShell({
           initialPositionAt={initialPositionAt}
           toc={toc}
           highlights={highlights}
+          waitingCfi={waiting?.cfiRange ?? null}
+          onWaitingClick={openWaiting}
           onSelection={onSelection}
           onHighlightClick={openHighlight}
           onLocation={onLocation}
@@ -340,6 +410,9 @@ export function ReaderShell({
           busy={saving}
           onHighlight={(color) => void saveHighlight(selection, color)}
           onAsk={() => openDrawer("right", "assistant")}
+          onExplore={() => void explore(selection)}
+          copied={copied === selection}
+          onLeave={() => done(selection)}
         />
       )}
 
@@ -423,6 +496,10 @@ export function ReaderShell({
             bookmarks={bookmarks}
             activeId={activeNote}
             focusNote={focusNote}
+            waiting={waiting}
+            focusWaiting={focusWaiting}
+            onKeepWaiting={keepBrought}
+            onLetGo={letGo}
             onActivate={activate}
             onSaveNote={saveNote}
             onSetVerified={(id, verified) => void setVerified(id, verified)}

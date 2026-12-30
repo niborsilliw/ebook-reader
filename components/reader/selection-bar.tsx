@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { useStrings } from "@/lib/i18n/client";
 import type { BookSelection } from "./epub-viewer";
 import { HIGHLIGHT_COLORS, type HighlightColor } from "@/lib/notes/colors";
+import { AIS } from "@/lib/reader/explore";
 import { DialogueIcon } from "./icons";
 
 const GAP = 8; // between the bar and the selection
@@ -15,6 +16,12 @@ type Props = {
   onHighlight: (color: HighlightColor) => void;
   /** Opens the assistant to ask about the selection. */
   onAsk: () => void;
+  /** Takes the passage to an AI of the reader's own. */
+  onExplore: () => void;
+  /** The passage is copied: offer places to paste it. */
+  copied: boolean;
+  /** The reader has chosen where to go. */
+  onLeave: () => void;
 };
 
 /**
@@ -22,7 +29,7 @@ type Props = {
  * the selection, clamped to the screen edges, and placed below the selection on
  * touch screens, where the system's own copy/share menu appears above it.
  */
-export function SelectionBar({ selection, busy, onHighlight, onAsk }: Props) {
+export function SelectionBar({ selection, busy, onHighlight, onAsk, onExplore, copied, onLeave }: Props) {
   const t = useStrings();
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
@@ -44,14 +51,42 @@ export function SelectionBar({ selection, busy, onHighlight, onAsk }: Props) {
     const centre = (rect.left + rect.right) / 2;
     const left = Math.min(Math.max(centre - width / 2, EDGE), vw - width - EDGE);
     setPos({ left, top });
-  }, [selection]);
+  }, [selection, copied]);
+
+  const style: React.CSSProperties = pos ? { left: pos.left, top: pos.top } : { left: 0, top: 0, visibility: "hidden" };
+
+  if (copied) {
+    const item = "block w-full px-4 py-1.5 text-left font-serif hover:bg-white/10";
+    return (
+      <div
+        ref={ref}
+        role="group"
+        aria-label={t.exploreTitle}
+        style={style}
+        className="fixed z-40 overflow-hidden rounded-xl border border-[#e7e2d8] bg-[#1f1d1a] py-2 text-sm text-[#fbf9f4] shadow-lg"
+        onMouseDown={(e) => e.preventDefault()}
+      >
+        <p role="status" className="px-4 pb-1 text-xs text-[#fbf9f4]/70 italic">
+          {t.copiedPasteInto}
+        </p>
+        {AIS.map((ai) => (
+          <a key={ai.name} href={ai.url} target="_blank" rel="noopener noreferrer" onClick={onLeave} className={item}>
+            {ai.name}
+          </a>
+        ))}
+        <button type="button" onClick={onLeave} className={`${item} text-[#fbf9f4]/70`}>
+          {t.somewhereElse}
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div
       ref={ref}
       role="toolbar"
       aria-label={t.selectionActions}
-      style={pos ? { left: pos.left, top: pos.top } : { left: 0, top: 0, visibility: "hidden" }}
+      style={style}
       className="fixed z-40 flex overflow-hidden rounded-full border border-[#e7e2d8] bg-[#1f1d1a] text-sm text-[#fbf9f4] shadow-lg"
       // Keep the selection: a mousedown here would otherwise clear it first.
       onMouseDown={(e) => e.preventDefault()}
@@ -79,6 +114,14 @@ export function SelectionBar({ selection, busy, onHighlight, onAsk }: Props) {
       >
         <DialogueIcon className="size-[14px] opacity-80" />
         {t.ask}
+      </button>
+      <button
+        type="button"
+        onClick={onExplore}
+        title={t.exploreTitle}
+        className="border-l border-white/15 pr-3.5 pl-3 font-serif whitespace-nowrap hover:bg-white/10"
+      >
+        {t.explore}
       </button>
     </div>
   );

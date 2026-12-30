@@ -109,6 +109,15 @@ describe("highlights and bookmarks RLS", () => {
     expect((await pg.query<{ verified: boolean }>(`select verified from public.highlights where id = $1`, [mine.id])).rows[0].verified).toBe(true);
   });
 
+  it("takes a pencil note, brought back from another AI (0012)", async () => {
+    await as(USER_ID);
+    const { rows } = await pg.query<{ color: string }>(
+      `insert into public.highlights (book_id, cfi_range, text, color, note) values ($1, 'c', 't', 'pencil', 'n') returning color`,
+      [BOOK],
+    );
+    expect(rows[0].color).toBe("pencil");
+  });
+
   it("rejects unknown colours and duplicate bookmarks", async () => {
     await as(USER_ID);
     await expect(

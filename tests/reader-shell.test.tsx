@@ -8,6 +8,10 @@ import { memoryStorage } from "./helpers/storage";
 // The book itself (epub.js) can't run here: a stand-in viewer hands its
 // callbacks to the test, which plays the reader's taps through them.
 type ViewerProps = {
+  onSelection: (sel: object | null) => void;
+  highlights: Highlight[];
+  waitingCfi: string | null;
+  onWaitingClick: () => void;
   onHighlightClick: (id: string) => void;
   onLocation: (loc: object) => void;
   textScale?: number;
@@ -21,10 +25,17 @@ vi.mock("next/dynamic", () => ({
   },
 }));
 vi.mock("next/link", () => ({ default: (props: object) => <a {...props} /> }));
-// Every database call comes back empty.
+// Every database call comes back empty, except a saved highlight, which comes
+// back as saved (or fails, when a test says so).
+const saves = { rows: [] as Record<string, unknown>[], fail: false };
 vi.mock("@/lib/data/actions", () => {
+  const addHighlight = async (row: Record<string, unknown>) => {
+    if (saves.fail) return { data: null, error: { message: "no" } };
+    saves.rows.push(row);
+    return { data: { id: "new", verified: false, created_at: "2026-01-02T00:00:00Z", ...row }, error: null };
+  };
   const empty = async () => ({ data: [], error: null });
-  return new Proxy({}, { get: (_, key) => (key === "then" ? undefined : empty), has: (_, key) => key !== "then" });
+  return new Proxy({}, { get: (_, key) => (key === "then" ? undefined : key === "addHighlight" ? addHighlight : empty), has: (_, key) => key !== "then" });
 });
 
 const { ReaderShell } = await import("@/components/reader/reader-shell");
@@ -195,5 +206,108 @@ describe("summoning the drawers", () => {
     press({ key: "Escape" });
     act(() => container.querySelector<HTMLButtonElement>('button[aria-label="Notes and companion"]')!.click());
     expect(open("notes-drawer")).toBe(true);
+  });
+});
+
+describe("exploring further with another AI", () => {
+  const SEL = {
+    cfiRange: "epubcfi(/6/4!/4/6,/1:0,/1:9)",
+    text: "The sky was already filled with light.",
+    chapter: "Part One",
+    rect: { left: 10, right: 50, top: 100, bottom: 120 },
+    clear: () => {},
+  };
+  const OUT = "“The sky was already filled with light.”\n\nThe Stranger, Albert Camus, Part One";
+  const button = (name: string) => [...container.querySelectorAll("button")].find((b) => b.textContent === name)!;
+  const settle = () => act(() => new Promise<void>((r) => setTimeout(r, 0)));
+  const kept = () => localStorage.getItem("nancy:explore:22222222-2222-4222-8222-222222222222");
+  let copy: ReturnType<typeof vi.fn>;
+
+  const device = (touch: boolean, nav: object) => {
+    vi.stubGlobal("matchMedia", () => ({ matches: touch }));
+    window.matchMedia = globalThis.matchMedia;
+    vi.stubGlobal("navigator", { onLine: true, clipboard: { writeText: copy }, ...nav });
+  };
+  const explore = async () => {
+    act(() => viewer.props!.onSelection(SEL));
+    act(() => button("Explore further").click());
+    await settle();
+  };
+
+  beforeEach(() => {
+    saves.rows = [];
+    saves.fail = false;
+    copy = vi.fn(async () => {});
+  });
+
+  it("on a computer, copies the passage, offers places to paste it, and holds the place on this device", async () => {
+    device(false, { share: vi.fn() });
+    await explore();
+    expect(copy).toHaveBeenCalledWith(OUT);
+    const links = [...container.querySelectorAll<HTMLAnchorElement>('a[target="_blank"]')];
+    expect(links.map((a) => a.textContent)).toEqual(["ChatGPT", "Claude", "Gemini", "Mistral", "DeepSeek"]);
+    expect(links.every((a) => !a.href.includes("sky") && a.rel.includes("noreferrer"))).toBe(true);
+    expect(viewer.props!.waitingCfi).toBe(SEL.cfiRange);
+    expect(kept()).toContain(SEL.cfiRange);
+    expect(saves.rows).toHaveLength(0); // nothing reaches the database
+
+    act(() => button("Somewhere else").click());
+    expect(button("Explore further")).toBeUndefined();
+  });
+
+  it("on a phone, uses the share menu, and leaves no mark if it is dismissed", async () => {
+    const share = vi.fn().mockRejectedValueOnce(Object.assign(new Error(), { name: "AbortError" })).mockResolvedValueOnce(undefined);
+    device(true, { share });
+    await explore();
+    expect(viewer.props!.waitingCfi).toBeNull();
+    await explore();
+    expect(share).toHaveBeenLastCalledWith({ text: OUT });
+    expect(copy).not.toHaveBeenCalled();
+    expect(viewer.props!.waitingCfi).toBe(SEL.cfiRange);
+  });
+
+  it("holds no place when the passage couldn't be copied", async () => {
+    copy = vi.fn(async () => Promise.reject(new Error("refused")));
+    device(false, {});
+    await explore();
+    expect(viewer.props!.waitingCfi).toBeNull();
+  });
+
+  const write = (text: string) =>
+    act(() => {
+      const note = container.querySelector<HTMLTextAreaElement>('textarea[aria-label="Bring one note back"]')!;
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(note, text);
+      note.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+
+  it("brings one note back to the passage, and clears the waiting mark", async () => {
+    device(false, {});
+    await explore();
+    act(() => viewer.props!.onWaitingClick());
+    write("  Light stands in for grief.  ");
+    act(() => button("Keep note").click());
+    await settle();
+    expect(saves.rows).toEqual([
+      expect.objectContaining({ cfi_range: SEL.cfiRange, text: SEL.text, color: "pencil", note: "Light stands in for grief." }),
+    ]);
+    expect(viewer.props!.highlights.map((h) => h.id)).toEqual(["h1", "new"]);
+    expect(viewer.props!.waitingCfi).toBeNull();
+    expect(kept()).toBeNull();
+  });
+
+  it("keeps the note and the place when saving fails, and can let both go", async () => {
+    device(false, {});
+    await explore();
+    act(() => viewer.props!.onWaitingClick());
+    write("worth keeping");
+    saves.fail = true;
+    act(() => button("Keep note").click());
+    await settle();
+    expect(container.querySelector<HTMLTextAreaElement>('textarea[aria-label="Bring one note back"]')!.value).toBe("worth keeping");
+    expect(viewer.props!.waitingCfi).toBe(SEL.cfiRange);
+
+    act(() => button("Let it go").click());
+    expect(viewer.props!.waitingCfi).toBeNull();
+    expect(kept()).toBeNull();
   });
 });
