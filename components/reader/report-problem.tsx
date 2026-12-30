@@ -21,7 +21,7 @@ export function ReportProblem({ bookId }: { bookId: string }) {
 
   if (state === "closed" || state === "sent")
     return (
-      <div className="shrink-0 border-t border-[#e7e2d8] px-5 py-3 text-xs text-[#8c8478]">
+      <div className="shrink-0 border-t border-[#e7e2d8] px-5 py-3 text-xs text-[#6b655c]">
         {state === "sent" ? (
           <span>{t.reportSent}</span>
         ) : (

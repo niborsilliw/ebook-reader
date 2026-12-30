@@ -197,3 +197,23 @@ describe("summoning the drawers", () => {
     expect(open("notes-drawer")).toBe(true);
   });
 });
+
+describe("the keyboard and the drawers", () => {
+  const corner = (side: "left" | "right") => container.querySelector<HTMLButtonElement>(`[data-testid="corner-${side}"] button`)!;
+  const escape = () => act(() => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
+
+  it("moves into a drawer when it opens, and back to its button when it closes", () => {
+    for (const [side, id] of [["left", "contents-drawer"], ["right", "notes-drawer"]] as const) {
+      corner(side).focus();
+      act(() => corner(side).click());
+      expect(document.activeElement?.id).toBe(id);
+      escape();
+      expect(document.activeElement).toBe(corner(side));
+    }
+  });
+
+  it("goes to a tapped highlight's note, not the panel around it", () => {
+    act(() => viewer.props!.onHighlightClick("h1"));
+    expect(document.activeElement?.id).toBe("note-h1");
+  });
+});

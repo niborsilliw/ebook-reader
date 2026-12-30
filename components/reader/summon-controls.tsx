@@ -68,6 +68,7 @@ export function SummonControls({ hidden, revealToken, onOpen }: { hidden: boolea
           >
             <button
               type="button"
+              aria-controls={side === "left" ? "contents-drawer" : "notes-drawer"}
               aria-label={side === "left" ? t.contentsAndLibrary : t.notesAndAssistant}
               title={side === "left" ? t.contentsAndLibrary : t.notesAndAssistant}
               onClick={() => onOpen(side)}

@@ -307,7 +307,16 @@ export function EpubViewer({
         easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
       });
     };
+    // Moving into another chapter replaces its iframe, and with it the keyboard
+    // focus. If the book had the focus, the new chapter takes it ("relocated"),
+    // so keyboard and screen reader users aren't sent back to the page's top.
+    let refocus = false;
     const hookPageMoves = (manager: PageMover) => {
+      const clear = manager.clear.bind(manager);
+      manager.clear = () => {
+        if (el.contains(document.activeElement)) refocus = true;
+        clear();
+      };
       const after = <K extends keyof PageMover>(name: K, fn: () => void) => {
         const original = manager[name].bind(manager) as (...args: unknown[]) => unknown;
         manager[name] = ((...args: unknown[]) => {
@@ -659,8 +668,20 @@ export function EpubViewer({
         // its handles), once they have stopped changing.
         rendition.on("selected", (_cfiRange: string, contents: Contents) => !unsettled && showSelection(contents));
 
+        // Names the chapter's frame for screen readers. aria-label, not title,
+        // which could show as a tooltip over the page.
+        rendition.on("rendered", (section: { index: number }) => {
+          const name = [book?.packaging?.metadata?.title, chapterFor(section.index)].filter(Boolean).join(", ");
+          for (const frame of el.querySelectorAll("iframe")) if (name) frame.setAttribute("aria-label", name);
+        });
+
         rendition.on("relocated", (loc: Location) => {
           slide(); // a turn into another chapter (or nothing, if a scroll already slid)
+          if (refocus) {
+            refocus = false;
+            // Only if nothing else has taken the focus since.
+            if (document.activeElement === document.body) el.querySelector("iframe")?.focus({ preventScroll: true });
+          }
           setEdges({ atStart: loc.atStart, atEnd: loc.atEnd });
           release();
           onSelectionRef.current(null);
