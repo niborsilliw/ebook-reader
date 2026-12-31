@@ -31,7 +31,7 @@ const en = {
       { h: "How long", p: "Until you delete a book or your account. Deleting removes it." },
       { h: "Your rights", p: "You can ask to see, correct or delete anything we hold. Email us and we'll do it within a month. If you're unhappy with how we've handled your data, you can complain to the ICO, the UK's data regulator, at ico.org.uk." },
     ],
-    updated: "Updated 2 December 2026",
+    updated: "Updated 31 December 2026",
   },
 
   // library
@@ -201,7 +201,7 @@ const es: Strings = {
       { h: "Durante cuánto tiempo", p: "Hasta que borres un libro o tu cuenta. Al borrarlo, desaparece." },
       { h: "Tus derechos", p: "Puedes pedirnos ver, corregir o borrar todo lo que tenemos. Escríbenos y lo haremos en menos de un mes. Si no estás conforme con cómo hemos tratado tus datos, puedes reclamar ante el ICO, el regulador británico de protección de datos, en ico.org.uk." },
     ],
-    updated: "Actualizado el 2 de diciembre de 2026",
+    updated: "Actualizado el 31 de diciembre de 2026",
   },
 
   library: "Biblioteca",
@@ -362,7 +362,7 @@ const ca: Strings = {
       { h: "Quant de temps", p: "Fins que esborris un llibre o el teu compte. En esborrar-lo, desapareix." },
       { h: "Els teus drets", p: "Pots demanar-nos veure, corregir o esborrar tot el que tenim. Escriu-nos i ho farem en menys d’un mes. Si no estàs d’acord amb com hem tractat les teves dades, pots reclamar a l’ICO, el regulador britànic de protecció de dades, a ico.org.uk." },
     ],
-    updated: "Actualitzat el 2 de desembre de 2026",
+    updated: "Actualitzat el 31 de desembre de 2026",
   },
 
   library: "Biblioteca",
