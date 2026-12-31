@@ -48,8 +48,6 @@ type Props = {
   ready: boolean;
   initialHighlights: Highlight[];
   initialBookmarks: Bookmark[];
-  /** Where things are saved: the database, except on the trial page. */
-  store?: typeof actions;
 };
 
 const BOOKMARK_LABEL_CHARS = 80;
@@ -76,11 +74,10 @@ export function ReaderShell({
   ready,
   initialHighlights,
   initialBookmarks,
-  store = actions,
 }: Props) {
   const t = useStrings();
   // Offline, a save fails with a reason the reader can act on, not a hang.
-  const db = useMemo(() => offlineSafe(store, t.offlineSave), [store, t]);
+  const db = useMemo(() => offlineSafe(actions, t.offlineSave), [t]);
   // Navigation is summoned, not resident: Contents & Library from the left,
   // Notes & Assistant from the right, one at a time, over the page.
   const [drawer, setDrawer] = useState<"left" | "right" | null>(null);
@@ -383,7 +380,6 @@ export function ReaderShell({
       <main className="relative min-h-0 flex-1 overflow-hidden">
         <EpubViewer
           bookId={bookId}
-          store={store}
           fileUrl={fileUrl}
           initialCfi={initialCfi}
           initialPositionAt={initialPositionAt}

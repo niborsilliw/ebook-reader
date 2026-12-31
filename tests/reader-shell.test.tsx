@@ -223,6 +223,8 @@ describe("exploring further with another AI", () => {
   const settle = () => act(() => new Promise<void>((r) => setTimeout(r, 0)));
   const kept = () => localStorage.getItem("nancy:explore:22222222-2222-4222-8222-222222222222");
   let copy: ReturnType<typeof vi.fn>;
+  const INTRO = "Carry on this conversation in ChatGPT, Claude or another AI.";
+  let introduced: boolean; // when the last answer came
 
   const device = (touch: boolean, nav: object) => {
     vi.stubGlobal("matchMedia", () => ({ matches: touch }));
@@ -234,6 +236,7 @@ describe("exploring further with another AI", () => {
     expect(container.querySelector('[role="toolbar"]')!.textContent).toBe("Ask"); // one path: ask first
     act(() => button("Ask").click());
     await ask("What is he feeling?");
+    introduced = container.textContent!.includes(INTRO);
     await act(async () => button("Explore further").click());
   };
 
@@ -261,6 +264,19 @@ describe("exploring further with another AI", () => {
     expect(container.textContent).toContain("Press Ctrl+V to paste it wherever you like.");
     act(() => button("OK").click());
     expect(button("OK")).toBeUndefined();
+  });
+
+  it("is introduced in one line until it is used, then never again", async () => {
+    copy.mockRejectedValueOnce(new Error("refused"));
+    device(false, {});
+    await explore();
+    expect(introduced).toBe(true);
+    expect(container.textContent).toContain(INTRO); // it didn't work, so it isn't known yet
+
+    await act(async () => button("Explore further").click());
+    expect(container.textContent).not.toContain(INTRO);
+    await ask("And after that?");
+    expect(container.textContent).not.toContain(INTRO);
   });
 
   it("takes a follow-up out with the passage it is still about", async () => {

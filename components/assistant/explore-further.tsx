@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useStrings } from "@/lib/i18n/client";
-import { AIS, filledLink, hasShareMenu, pasteKeys } from "@/lib/reader/explore";
+import { AIS, filledLink, hasExplored, hasShareMenu, pasteKeys, rememberExplored } from "@/lib/reader/explore";
 
 const ITEM = "block w-full px-4 py-1.5 text-left font-serif text-base hover:bg-white/10";
 const HEADING = "px-4 pb-1 text-[13px] text-[#fbf9f4]/85";
@@ -12,11 +12,21 @@ const PASTE_BUTTON = "block w-full rounded-full bg-[#fbf9f4] px-4 py-2 text-cent
 /**
  * Takes an answer, with the question and passage behind it, to an AI of the
  * reader's own: the phone's share menu, which lists the reader's apps, or on
- * a computer a short list of AIs, with the text copied as well.
+ * a computer a short list of AIs, with the text copied as well. One line
+ * introduces it under the latest answer, and goes for good once it is used.
  */
-export function ExploreFurther({ text, onTaken, className = "" }: { text: string; onTaken: () => void; className?: string }) {
+type Props = {
+  text: string;
+  onTaken: () => void;
+  /** Under the latest answer: always in view, and introduced until used. */
+  latest?: boolean;
+  className?: string;
+};
+
+export function ExploreFurther({ text, onTaken, latest, className = "" }: Props) {
   const t = useStrings();
   const [open, setOpen] = useState(false);
+  const [known, setKnown] = useState(hasExplored);
   // Chosen somewhere that needs a paste; no `ai` means somewhere of their own.
   const [pasting, setPasting] = useState<{ ai?: { name: string; url: string } } | null>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -31,6 +41,12 @@ export function ExploreFurther({ text, onTaken, className = "" }: { text: string
     setPasting(null);
   };
 
+  const taken = () => {
+    rememberExplored();
+    setKnown(true);
+    onTaken();
+  };
+
   // Straight from the click: the share menu and the clipboard both need the
   // reader's gesture.
   async function explore() {
@@ -38,7 +54,7 @@ export function ExploreFurther({ text, onTaken, className = "" }: { text: string
     if (hasShareMenu()) {
       try {
         await navigator.share({ text });
-        return onTaken();
+        return taken();
       } catch (err) {
         if ((err as Error)?.name === "AbortError") return; // changed their mind
       }
@@ -48,7 +64,7 @@ export function ExploreFurther({ text, onTaken, className = "" }: { text: string
     } catch {
       return void toast.error(t.passageCopyFailed);
     }
-    onTaken();
+    taken();
     setOpen(true);
   }
 
@@ -67,6 +83,7 @@ export function ExploreFurther({ text, onTaken, className = "" }: { text: string
       >
         {t.explore}
       </button>
+      {latest && !known && <p className="order-last basis-full px-1.5 text-xs text-[#6b655c]">{t.exploreIntro}</p>}
       {open && (
         <div
           ref={menu}

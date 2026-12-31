@@ -47,6 +47,25 @@ export function forgetWaiting(bookId: string) {
   }
 }
 
+const USED = "nancy:explored";
+
+/** Whether this reader has used "Explore further" on this device, and no longer needs it introduced. */
+export function hasExplored() {
+  try {
+    return localStorage.getItem(USED) !== null;
+  } catch {
+    return false;
+  }
+}
+
+export function rememberExplored() {
+  try {
+    localStorage.setItem(USED, "1");
+  } catch {
+    // storage blocked: it is introduced again next time
+  }
+}
+
 /** One question to the companion and its answer, with the passage they were about (if any). */
 export type Turn = { passage: string | null; question: string; answer: string };
 

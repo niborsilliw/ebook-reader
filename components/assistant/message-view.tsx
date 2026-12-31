@@ -73,6 +73,7 @@ export function MessageView({ message, bookTitle, streaming, onCite, explore, as
             <ExploreFurther
               text={explore.text({ ...asked, answer: text })}
               onTaken={() => explore.taken({ ...asked, answer: text })}
+              latest={latest}
               className={latest ? "" : REPLY_ACTION_FADE}
             />
           )}
