@@ -5,10 +5,11 @@ import { useStrings } from "@/lib/i18n/client";
 import { isNetworkError, useOnline } from "@/lib/use-online";
 import type { ChatUIMessage } from "@/lib/chat/types";
 import { useChat } from "@/lib/chat/use-chat";
+import type { Explore } from "@/lib/reader/explore";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { activityLabel } from "@/lib/chat/activity";
-import { withPassage } from "@/lib/chat/passage";
+import { splitPassage, withPassage } from "@/lib/chat/passage";
 import { MessageView } from "./message-view";
 
 type Props = {
@@ -23,10 +24,12 @@ type Props = {
   /** Text the reader selected or tapped in the book; goes with the next message. */
   passage?: string | null;
   onPassageUsed?: () => void;
+  /** Lets the reader take an answer to an AI of their own (omit to leave it out). */
+  explore?: Explore;
 };
 
 export function ChatThread(props: Props) {
-  const { bookId, bookTitle, initialMessages, getCurrentHref, onCite, passage, onPassageUsed } = props;
+  const { bookId, bookTitle, initialMessages, getCurrentHref, onCite, passage, onPassageUsed, explore } = props;
   const t = useStrings();
   const [input, setInput] = useState("");
   const online = useOnline();
@@ -88,6 +91,9 @@ export function ChatThread(props: Props) {
                   bookTitle={bookTitle}
                   streaming={busy && i === messages.length - 1 && m.role === "assistant"}
                   onCite={onCite}
+                  explore={explore}
+                  asked={askedBefore(messages, i)}
+                  latest={i === messages.length - 1}
                 />
               </li>
             ))}
@@ -160,6 +166,15 @@ export function ChatThread(props: Props) {
       </form>
     </div>
   );
+}
+
+/** What the message at `i` answers. A follow-up is still about the last passage asked about. */
+function askedBefore(messages: ChatUIMessage[], i: number) {
+  const asked = messages
+    .slice(0, i)
+    .filter((m) => m.role === "user")
+    .map((m) => splitPassage(m.parts.map((p) => (p.type === "text" ? p.text : "")).join("")));
+  return { question: asked.at(-1)?.question ?? "", passage: asked.findLast((a) => a.passage)?.passage ?? null };
 }
 
 // Errors from the route arrive as the response body ({ error }) or the

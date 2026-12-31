@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
+import { WAITING_PREFIX } from "@/lib/reader/explore";
 
 // Installs public/sw.js, which keeps the library, opened books and the app on
 // this device so reading works offline. It also asks the worker to keep each
@@ -27,7 +28,9 @@ export function OfflineKeeper() {
       }
     });
     if (pathname === "/login") {
-      for (const key of Object.keys(localStorage)) if (key.startsWith("nancy:pos:")) localStorage.removeItem(key);
+      for (const key of Object.keys(localStorage)) {
+        if (key.startsWith("nancy:pos:") || key.startsWith(WAITING_PREFIX)) localStorage.removeItem(key);
+      }
     }
   }, [pathname]);
 
