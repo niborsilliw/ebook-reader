@@ -396,7 +396,8 @@ export function ReaderShell({
                 (rightTab === id ? "bg-black/[0.06] text-[#1f1d1a] italic" : "text-[#6b655c] hover:bg-black/5")
               }
             >
-              <Icon className="size-[15px] opacity-70" />
+              {/* No room for it on a phone in every language. */}
+              <Icon className="hidden size-[15px] opacity-70 sm:block" />
               {t[id]}
             </button>
           ))}
