@@ -198,5 +198,8 @@ describe("summoning the drawers", () => {
     press({ key: "Escape" });
     act(() => container.querySelector<HTMLButtonElement>('button[aria-label="Notes and companion"]')!.click());
     expect(open("notes-drawer")).toBe(true);
+    // The companion comes first, and is what a reader sees first.
+    expect([...container.querySelectorAll("#notes-drawer [role=tab]")].map((b) => b.id)).toEqual(["tab-assistant", "tab-notes"]);
+    expect(tab("assistant").getAttribute("aria-selected")).toBe("true");
   });
 });

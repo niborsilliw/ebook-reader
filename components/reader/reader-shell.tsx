@@ -55,12 +55,12 @@ type Props = {
 const BOOKMARK_LABEL_CHARS = 80;
 
 // The drawers' tabs: the book and the places marked in it on the left, the
-// reader's own thinking and the companion on the right.
+// companion and the reader's own thinking on the right.
 const LEFT_TABS = [{ id: "contents" }, { id: "marks" }] as const;
 type LeftTab = (typeof LEFT_TABS)[number]["id"];
 const RIGHT_TABS = [
-  { id: "notes", Icon: NibIcon },
   { id: "assistant", Icon: DialogueIcon },
+  { id: "notes", Icon: NibIcon },
 ] as const;
 type RightTab = (typeof RIGHT_TABS)[number]["id"];
 
@@ -88,7 +88,7 @@ export function ReaderShell({
   // Notes & Assistant from the right, one at a time, over the page.
   const [drawer, setDrawer] = useState<"left" | "right" | null>(null);
   const [leftTab, setLeftTab] = useState<LeftTab>("contents");
-  const [rightTab, setRightTab] = useState<RightTab>("notes");
+  const [rightTab, setRightTab] = useState<RightTab>("assistant");
   const [revealControls, setRevealControls] = useState(0);
   const [highlights, setHighlights] = useState(initialHighlights);
   const [bookmarks, setBookmarks] = useState(initialBookmarks);
