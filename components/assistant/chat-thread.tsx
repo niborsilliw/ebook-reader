@@ -144,8 +144,9 @@ export function ChatThread(props: Props) {
               submit();
             }
           }}
-          // The passage above and the Ask button already say what the box is for.
-          placeholder={passage ? undefined : t.askPlaceholder}
+          // A hint for the first question only: after that, or with a passage
+          // above, the Ask button already says what the box is for.
+          placeholder={passage || messages.length > 0 ? undefined : t.askPlaceholder}
           rows={2}
           maxLength={4000}
           className="max-h-40 resize-none"

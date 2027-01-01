@@ -33,6 +33,7 @@ const show = (passage: string | null = null) =>
     root.render(<AssistantPanel bookId="b1" bookTitle="Monsters" ready getCurrentHref={() => null} onCite={() => {}} passage={passage} />),
   );
 const picker = () => container.querySelector<HTMLSelectElement>("#thread-picker");
+const hint = () => container.querySelector("#chat-input")!.getAttribute("placeholder");
 const newButton = () => container.querySelector<HTMLButtonElement>('button[aria-label="New conversation"]');
 
 describe("the companion panel before a question", () => {
@@ -54,12 +55,14 @@ describe("the companion panel before a question", () => {
     await show();
     expect(picker()!.selectedOptions[0].textContent).toBe("Earlier conversations");
     expect(newButton()).toBeNull();
+    expect(hint()).toBe("Ask a question about this book…");
 
     await act(async () => {
       picker()!.value = "c1";
       picker()!.dispatchEvent(new Event("change", { bubbles: true }));
     });
     expect(picker()!.selectedOptions[0].textContent).toBe("Why Picasso?");
+    expect(hint()).toBeNull(); // the hint is for the first question only
     expect([...picker()!.options].map((o) => o.textContent)).toEqual(["Why Picasso?"]);
 
     act(() => newButton()!.click());
