@@ -500,7 +500,7 @@ export function ReaderShell({
             onDeleteBookmark={(b) => void deleteBookmark(b)}
           />
         </div>
-        <div id="tabpanel-assistant" role="tabpanel" aria-labelledby="tab-assistant" hidden={rightTab !== "assistant"} className="min-h-0 flex-1 bg-background">
+        <div id="tabpanel-assistant" role="tabpanel" aria-labelledby="tab-assistant" hidden={rightTab !== "assistant"} className="min-h-0 flex-1">
           <AssistantPanel
             bookId={bookId}
             bookTitle={title}

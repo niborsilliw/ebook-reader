@@ -132,8 +132,11 @@ const en = {
 
   // assistant
   conversation: "Conversation",
-  newChat: "New chat",
   newConversation: "New conversation",
+  newShort: "New",
+  earlierConversations: "Earlier conversations",
+  // Shown before the first question; the book's title goes between the two parts.
+  companionIntro: ["Talk over ", " with the companion. It has views of its own, and can look things up on the web."],
   closeAssistant: "Close companion",
   loadingConversation: "Loading conversation…",
   loadConversationsFailed: (why: string) => `Couldn’t load your conversations: ${why}`,
@@ -297,8 +300,10 @@ const es: Strings = {
   citeBookTitle: "Copiar una cita BibTeX del libro en este pasaje",
 
   conversation: "Conversación",
-  newChat: "Nueva",
   newConversation: "Nueva conversación",
+  newShort: "Nueva",
+  earlierConversations: "Conversaciones anteriores",
+  companionIntro: ["Comenta ", " con el acompañante. Tiene opiniones propias y puede buscar en la web."],
   closeAssistant: "Cerrar el acompañante",
   loadingConversation: "Cargando la conversación…",
   loadConversationsFailed: (why) => `No se pudieron cargar tus conversaciones: ${why}`,
@@ -458,8 +463,10 @@ const ca: Strings = {
   citeBookTitle: "Copia una cita BibTeX del llibre en aquest passatge",
 
   conversation: "Conversa",
-  newChat: "Nova",
   newConversation: "Conversa nova",
+  newShort: "Nova",
+  earlierConversations: "Converses anteriors",
+  companionIntro: ["Comenta ", " amb l’acompanyant. Té opinions pròpies i pot buscar al web."],
   closeAssistant: "Tanca l’acompanyant",
   loadingConversation: "S’està carregant la conversa…",
   loadConversationsFailed: (why) => `No s’han pogut carregar les teves converses: ${why}`,
