@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, type ReactNode } from "react";
+import { Fragment } from "react";
 import { useStrings } from "@/lib/i18n/client";
 import type { ChatUIMessage } from "@/lib/chat/types";
 import type { Citation } from "@/lib/rag/types";
@@ -9,8 +9,6 @@ import { hasText, isSearchingWeb } from "@/lib/chat/activity";
 import { splitEmphasis } from "@/lib/chat/emphasis";
 import { webCitations, type CitedPiece } from "@/lib/chat/links";
 import { CitationChips } from "./citation-chips";
-import type { Explore } from "@/lib/reader/explore";
-import { ExploreFurther } from "./explore-further";
 import { CopyIcon, ShareIcon } from "@/components/reader/icons";
 import { copyText, shareText } from "@/lib/cite/copy";
 import { plainReply } from "@/lib/chat/plain";
@@ -22,14 +20,9 @@ type Props = {
   bookTitle: string;
   streaming: boolean;
   onCite: (spineHref: string) => void;
-  explore?: Explore;
-  /** The question this message answers, and the passage it was about. */
-  asked?: { question: string; passage: string | null };
-  /** The last message in the conversation. */
-  latest?: boolean;
 };
 
-export function MessageView({ message, bookTitle, streaming, onCite, explore, asked, latest }: Props) {
+export function MessageView({ message, bookTitle, streaming, onCite }: Props) {
   const text = message.parts.map((p) => (p.type === "text" ? p.text : "")).join("");
 
   if (message.role === "user") {
@@ -67,39 +60,25 @@ export function MessageView({ message, bookTitle, streaming, onCite, explore, as
       {!streaming && cited.length + web.sources.length > 0 && (
         <CitationChips citations={cited} webSources={web.sources} webPages={webPages} bookTitle={bookTitle} onCite={onCite} />
       )}
-      {!streaming && text && (
-        <ReplyActions text={text} bookTitle={bookTitle}>
-          {explore && asked?.question && (
-            <ExploreFurther
-              text={explore.text({ ...asked, answer: text })}
-              onTaken={() => explore.taken({ ...asked, answer: text })}
-              latest={latest}
-              className={latest ? "" : REPLY_ACTION_FADE}
-            />
-          )}
-        </ReplyActions>
-      )}
+      {!streaming && text && <ReplyActions text={text} bookTitle={bookTitle} />}
     </div>
   );
 }
 
-const REPLY_ACTION_FADE =
-  "opacity-60 transition-opacity focus-visible:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100 pointer-fine:aria-expanded:opacity-100";
-const REPLY_ACTION = `grid size-6 place-items-center rounded text-[#8c8478] hover:bg-black/5 hover:text-[#1f1d1a] ${REPLY_ACTION_FADE}`;
+const REPLY_ACTION =
+  "grid size-6 place-items-center rounded text-[#8c8478] opacity-60 transition-opacity hover:bg-black/5 hover:text-[#1f1d1a] focus-visible:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:opacity-100";
 
 /**
  * Copy and Share for a reply, both as plain text (see plainReply), so it
  * reads cleanly wherever it lands. Share opens the system share sheet, or
  * copies where there isn't one. With a mouse they show only while the
  * pointer is over the reply; on a touch screen, where there is no hover,
- * they stay, small and faint. "Explore further" (the children) sits beside
- * them, and always shows under the latest answer.
+ * they stay, small and faint.
  */
-function ReplyActions({ text, bookTitle, children }: { text: string; bookTitle: string; children?: ReactNode }) {
+function ReplyActions({ text, bookTitle }: { text: string; bookTitle: string }) {
   const t = useStrings();
   return (
-    <div className="-my-1 -ml-1.5 flex flex-wrap items-center gap-1">
-      {children}
+    <div className="-my-1 -ml-1 flex gap-1 justify-self-start">
       <button
         type="button"
         onClick={async () => {

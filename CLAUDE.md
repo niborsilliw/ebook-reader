@@ -17,6 +17,8 @@ Every push to `main` deploys to production (Vercel).
 
 Robin works only from the Claude chat; Claude does the implementation and pushes. Before every push, run `npm test`, `npm run typecheck` and `npm run lint` (about a minute together) and fix anything that fails. Small, low-risk fixes go straight to `main`. Larger changes (data, auth, the chapter sandbox, the service worker, anything touching many files) go on a branch with a pull request so Robin can check the Vercel preview first.
 
+Introducing a new tool: nothing new on the page itself, one line to explain it, one new tool at a time.
+
 ## Reader layout
 
 - `components/reader/reader-shell.tsx`: the reader screen. It owns the drawers, the keyboard shortcuts and the text size.
@@ -33,10 +35,6 @@ The drawers slide over the page, so it never re-paginates. Contents and library 
 3. **The keyboard**: ⌘/ (Ctrl+/) toggles the assistant and ⌘⇧H toggles the notes (`readerShortcut`). When the book has focus, key presses arrive from its iframe through `onFrameKeyDown`.
 
 There are no edge hover zones and no mid-edge tabs; both were removed. Pages turn with the arrow keys, with invisible margin buttons (`PageButton`), or with touch swipes.
-
-## Explore further
-
-There is one path from a selected passage: Ask. Under each of the companion's answers, "Explore further" takes the passage, the question and the answer to the reader's own AI (`components/assistant/explore-further.tsx`, `lib/reader/explore.ts`, `explore` in `reader-shell.tsx`): the share menu on a phone, copy plus a list of AIs on a computer. ChatGPT, Claude and Mistral open with the text in the message box, unsent (`filledLink`; the addresses are undocumented, and ChatGPT's `?q=` sends by itself when signed out, so use `?prompt=`); for the others, and for text too long for an address, the reader is told to paste before leaving. The passage's place waits on this device only (`nancy:explore:<bookId>`, three days, cleared on sign-out) as a faint pencil tick; one note can be pasted back (`components/notes/bring-back.tsx`) and is saved as a highlight with colour `pencil`, drawn as a tick in the margin (epub.js `mark`, styled in `app/globals.css`). Nothing tells the server that a passage was taken. One line (`exploreIntro`) introduces it under the latest answer until it is used on that device (`nancy:explored`). New tools follow the same rule: nothing new on the page itself, one line to explain it, one new tool at a time. When LCP-protected books arrive, their text must not go out this way.
 
 ## Offline
 
