@@ -28,7 +28,7 @@ Introducing a new tool: nothing new on the page itself, one line to explain it, 
 
 ## Drawer triggers
 
-The drawers slide over the page, so it never re-paginates. Contents and library are on the left; notes and the assistant are on the right. They open from:
+The drawers slide over the page, so it never re-paginates. Contents, library, bookmarks and highlights are on the left (a highlight's own note stays with it there); the Notes page and the assistant are on the right. They open from:
 
 1. **A corner button** (`SummonControls`). The left button shows Penguin-banded books (`BooksIcon`); the right one shows speech bubbles (`DialogueIcon`). Each is always rendered but faint while reading. It comes up to full strength for 4 s when a book opens, when the mouse enters its corner zone, or for 3.5 s after a tap on the page (`revealToken`). The buttons are hidden while a drawer is open.
 2. **A swipe in from the edge**, on touch screens only (`onEdgeSwipe` in the viewer).
@@ -39,6 +39,10 @@ There are no edge hover zones and no mid-edge tabs; both were removed. Pages tur
 ## Offline
 
 `public/sw.js` (registered by `components/offline-keeper.tsx`, production only) keeps the library, every book opened on the device and the app's own files, so reading works without a connection and survives a refresh. Pages come from the network first and fall back to the kept copy. The place in each book is also kept on the device (`lib/reader/local-position.ts`). Without a connection the assistant says it's offline and saves fail with a "you're offline" reason (`lib/data/offline-safe.ts`). Signing out (landing on `/login`) clears what's kept. Bump `VERSION` in `sw.js` to drop every kept copy; to switch it off entirely, replace `sw.js` with one that calls `self.registration.unregister()`. Tests: `tests/service-worker.test.ts`.
+
+## The Notes page
+
+One blank page per book (`components/notes/notes-page.tsx`, table `book_notes`), for thoughts not tied to a passage. Keep it a page: no titles, list, dates or save button. It saves itself; writing that hasn't reached the database is kept on the device (`lib/notes/page.ts`), and a save names the version it was written on, so two devices merge instead of overwriting each other.
 
 ## Do not
 

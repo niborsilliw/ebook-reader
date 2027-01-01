@@ -24,7 +24,8 @@ vi.mock("next/link", () => ({ default: (props: object) => <a {...props} /> }));
 // Every database call comes back empty.
 vi.mock("@/lib/data/actions", () => {
   const empty = async () => ({ data: [], error: null });
-  return new Proxy({}, { get: (_, key) => (key === "then" ? undefined : empty), has: (_, key) => key !== "then" });
+  const getNotes = async () => ({ data: { body: "", at: null }, error: null });
+  return new Proxy({}, { get: (_, key) => (key === "then" ? undefined : key === "getNotes" ? getNotes : empty), has: (_, key) => key !== "then" });
 });
 
 const { ReaderShell } = await import("@/components/reader/reader-shell");
@@ -71,6 +72,7 @@ beforeEach(() => {
         ready
         initialHighlights={[OLD]}
         initialBookmarks={[]}
+        initialNotes={{ body: "", at: null }}
       />,
     ),
   );
@@ -100,7 +102,8 @@ async function ask(question: string) {
 describe("asking the assistant about an existing highlight", () => {
   it("taps the highlight, opens the assistant, finds it attached, and sends it with the question", async () => {
     act(() => viewer.props!.onHighlightClick("h1"));
-    expect(tab("notes").getAttribute("aria-selected")).toBe("true"); // the note opens, as before
+    expect(tab("marks").getAttribute("aria-selected")).toBe("true"); // the note opens, beside the contents
+    expect(container.querySelector("#contents-drawer")!.hasAttribute("inert")).toBe(false);
 
     act(() => tab("assistant").click());
     expect(attached()).toBe(OLD.text);
@@ -112,12 +115,12 @@ describe("asking the assistant about an existing highlight", () => {
     expect(attached()).toBeNull(); // used up by the question
   });
 
-  it("does the same for a highlight opened from the notes list", () => {
+  it("does the same for a highlight opened from the list", () => {
     act(() => viewer.props!.onHighlightClick("h1"));
     act(() => container.querySelector<HTMLButtonElement>('#tabpanel-assistant form button[aria-label^="Don’t ask"]')!.click());
     expect(attached()).toBeNull();
 
-    const item = [...container.querySelectorAll<HTMLElement>("#tabpanel-notes button")].find((b) =>
+    const item = [...container.querySelectorAll<HTMLElement>("#tabpanel-marks button")].find((b) =>
       b.textContent?.includes("Maman died today"),
     )!;
     act(() => item.click());
@@ -195,5 +198,8 @@ describe("summoning the drawers", () => {
     press({ key: "Escape" });
     act(() => container.querySelector<HTMLButtonElement>('button[aria-label="Notes and companion"]')!.click());
     expect(open("notes-drawer")).toBe(true);
+    // The companion comes first, and is what a reader sees first.
+    expect([...container.querySelectorAll("#notes-drawer [role=tab]")].map((b) => b.id)).toEqual(["tab-assistant", "tab-notes"]);
+    expect(tab("assistant").getAttribute("aria-selected")).toBe("true");
   });
 });

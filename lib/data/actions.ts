@@ -10,6 +10,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { BOOKS_BUCKET, locationsPath } from "@/lib/storage-paths";
 import { BOOKMARK_COLUMNS, HIGHLIGHT_COLUMNS, type Bookmark, type Highlight } from "@/lib/notes/types";
+import type { NotesPage } from "@/lib/notes/page";
 import type { Database } from "@/lib/database.types";
 
 type Tables = Database["public"]["Tables"];
@@ -76,6 +77,35 @@ export async function addBookmark(row: NewBookmark): Promise<Result<Bookmark>> {
 export async function deleteBookmark(id: string): Promise<Result<null>> {
   const { error } = await (await createClient()).from("bookmarks").delete().eq("id", id);
   return error ? fail(error) : ok(null);
+}
+
+// --- the Notes page ---------------------------------------------------------
+
+export async function getNotes(bookId: string): Promise<Result<NotesPage>> {
+  const { data, error } = await (await createClient())
+    .from("book_notes")
+    .select("body, updated_at")
+    .eq("book_id", bookId)
+    .maybeSingle();
+  return error ? fail(error) : ok({ body: data?.body ?? "", at: data?.updated_at ?? null });
+}
+
+/**
+ * Saves the page only if the database still holds the version it was written
+ * on (`base`, null for none yet). Otherwise nothing is written, and what is
+ * there comes back with `saved: false`.
+ */
+export async function saveNotes(bookId: string, body: string, base: string | null): Promise<Result<NotesPage & { saved: boolean }>> {
+  const table = (await createClient()).from("book_notes");
+  const { data, error } = await (
+    base === null ? table.insert({ book_id: bookId, body }) : table.update({ body }).eq("book_id", bookId).eq("updated_at", base)
+  )
+    .select("updated_at")
+    .maybeSingle();
+  if (data) return ok({ body, at: data.updated_at, saved: true });
+  if (error && error.code !== "23505") return fail(error);
+  const current = await getNotes(bookId);
+  return current.error ? current : ok({ ...current.data, saved: false });
 }
 
 // --- conversations ---------------------------------------------------------

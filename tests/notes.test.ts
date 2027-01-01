@@ -109,6 +109,17 @@ describe("highlights and bookmarks RLS", () => {
     expect((await pg.query<{ verified: boolean }>(`select verified from public.highlights where id = $1`, [mine.id])).rows[0].verified).toBe(true);
   });
 
+  it("keeps one Notes page per book, for its owner only, and only on their own book", async () => {
+    await as(OTHER_USER);
+    await pg.query(`insert into public.book_notes (book_id, body) values ($1, 'theirs')`, [OTHER_BOOK]);
+    await as(USER_ID);
+    await expect(pg.query(`insert into public.book_notes (book_id, body) values ($1, 'x')`, [OTHER_BOOK])).rejects.toThrow(/row-level security/);
+    await pg.query(`insert into public.book_notes (book_id, body) values ($1, 'mine')`, [BOOK]);
+    await expect(pg.query(`insert into public.book_notes (book_id, body) values ($1, 'again')`, [BOOK])).rejects.toThrow(/duplicate key/);
+    expect((await pg.query<{ body: string }>(`select body from public.book_notes`)).rows).toEqual([{ body: "mine" }]);
+    expect((await pg.query(`update public.book_notes set body = 'x' where book_id = $1 returning body`, [OTHER_BOOK])).rows).toHaveLength(0);
+  });
+
   it("rejects unknown colours and duplicate bookmarks", async () => {
     await as(USER_ID);
     await expect(
