@@ -56,7 +56,6 @@ export function AssistantPanel({ bookId, bookTitle, ready, getCurrentHref, onCit
   }, [loadConversations, online]);
 
   async function openConversation(id: string) {
-    if (!id) return setThread(newThread());
     setLoadingThread(true);
     const { data, error } = await listMessages(id);
     setLoadingThread(false);
@@ -95,35 +94,48 @@ export function AssistantPanel({ bookId, bookTitle, ready, getCurrentHref, onCit
     [],
   );
 
+  // Nothing to choose between until there's a conversation, and no new one to
+  // start while the panel is already empty.
+  const inConversation = thread.conversationId !== null;
+  const hasConversations = conversations.length > 0;
+
   return (
     <div className="flex h-full flex-col">
-      <div className="flex h-12 shrink-0 items-center gap-2 border-b px-3">
-        <label className="sr-only" htmlFor="thread-picker">
-          {t.conversation}
-        </label>
-        <select
-          id="thread-picker"
-          className="h-8 min-w-0 flex-1 truncate rounded-md border bg-background px-2 text-sm"
-          value={thread.conversationId ?? ""}
-          onChange={(e) => void openConversation(e.target.value)}
-          disabled={!ready || !online}
-        >
-          <option value="">{t.newConversation}</option>
-          {conversations.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.title ?? t.untitled}
-            </option>
-          ))}
-        </select>
-        <Button variant="outline" size="sm" onClick={() => setThread(newThread())} disabled={!ready}>
-          {t.newChat}
-        </Button>
-        {onClose && (
-          <Button variant="ghost" size="sm" onClick={onClose} aria-label={t.closeAssistant}>
-            ✕
-          </Button>
-        )}
-      </div>
+      {(hasConversations || onClose) && (
+        <div className="flex h-12 shrink-0 items-center gap-2 border-b px-3">
+          <label className="sr-only" htmlFor="thread-picker">
+            {t.conversation}
+          </label>
+          <select
+            id="thread-picker"
+            className="h-8 min-w-0 flex-1 truncate rounded-md border bg-background px-2 text-sm"
+            value={thread.conversationId ?? ""}
+            onChange={(e) => void openConversation(e.target.value)}
+            disabled={!ready || !online}
+          >
+            {!inConversation && (
+              <option value="" disabled hidden>
+                {t.earlierConversations}
+              </option>
+            )}
+            {conversations.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.title ?? t.untitled}
+              </option>
+            ))}
+          </select>
+          {inConversation && (
+            <Button variant="outline" size="sm" onClick={() => setThread(newThread())} disabled={!ready} aria-label={t.newConversation}>
+              {t.newShort}
+            </Button>
+          )}
+          {onClose && (
+            <Button variant="ghost" size="sm" onClick={onClose} aria-label={t.closeAssistant}>
+              ✕
+            </Button>
+          )}
+        </div>
+      )}
 
       {loadError && online && <p className="border-b px-4 py-2 text-sm text-destructive">{loadError}</p>}
 

@@ -396,7 +396,8 @@ export function ReaderShell({
                 (rightTab === id ? "bg-black/[0.06] text-[#1f1d1a] italic" : "text-[#6b655c] hover:bg-black/5")
               }
             >
-              <Icon className="size-[15px] opacity-70" />
+              {/* No room for it on a phone in every language. */}
+              <Icon className="hidden size-[15px] opacity-70 sm:block" />
               {t[id]}
             </button>
           ))}
@@ -431,7 +432,7 @@ export function ReaderShell({
             onDeleteBookmark={(b) => void deleteBookmark(b)}
           />
         </div>
-        <div id="tabpanel-assistant" role="tabpanel" aria-labelledby="tab-assistant" hidden={rightTab !== "assistant"} className="min-h-0 flex-1 bg-background">
+        <div id="tabpanel-assistant" role="tabpanel" aria-labelledby="tab-assistant" hidden={rightTab !== "assistant"} className="min-h-0 flex-1">
           <AssistantPanel
             bookId={bookId}
             bookTitle={title}

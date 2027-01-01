@@ -75,10 +75,14 @@ export function ChatThread(props: Props) {
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4" aria-live="polite">
         {messages.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            Ask about <span className="italic">{bookTitle}</span>. Answers come only from the book’s text, with
-            references to the passages used.
-          </p>
+          // With a passage attached, the quote and the box below say it all.
+          !passage && (
+            <p className="text-sm leading-relaxed text-[#6b655c]">
+              {t.companionIntro[0]}
+              <span className="italic">{bookTitle}</span>
+              {t.companionIntro[1]}
+            </p>
+          )
         ) : (
           <ol className="grid gap-5">
             {messages.map((m, i) => (
