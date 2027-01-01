@@ -2,7 +2,6 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { WAITING_PREFIX } from "@/lib/reader/explore";
 
 // Installs public/sw.js, which keeps the library, opened books and the app on
 // this device so reading works offline. It also asks the worker to keep each
@@ -28,11 +27,19 @@ export function OfflineKeeper() {
       }
     });
     if (pathname === "/login") {
-      for (const key of Object.keys(localStorage)) {
-        if (key.startsWith("nancy:pos:") || key.startsWith(WAITING_PREFIX)) localStorage.removeItem(key);
-      }
+      for (const key of Object.keys(localStorage)) if (key.startsWith("nancy:pos:")) localStorage.removeItem(key);
     }
   }, [pathname]);
+
+  // "Explore further" (31 Dec 2026 to 1 Jan 2027) kept passages on the device
+  // under these keys; it is gone, so they go too. Safe to delete from March 2027.
+  useEffect(() => {
+    try {
+      for (const key of Object.keys(localStorage)) if (key.startsWith("nancy:explore")) localStorage.removeItem(key);
+    } catch {
+      // storage blocked: nothing was kept
+    }
+  }, []);
 
   return null;
 }

@@ -20,12 +20,10 @@ import { NotesPanel } from "@/components/notes/notes-panel";
 import * as actions from "@/lib/data/actions";
 import { offlineSafe } from "@/lib/data/offline-safe";
 import type { Bookmark, Highlight } from "@/lib/notes/types";
-import { PENCIL, type HighlightColor } from "@/lib/notes/colors";
+import type { HighlightColor } from "@/lib/notes/colors";
 import { compareCfi } from "@/lib/notes/order";
 import { bookBibtex } from "@/lib/cite/bibtex";
 import { copyBib } from "@/lib/cite/copy";
-import { exploreText, forgetWaiting, keepWaiting, loadWaiting, type Explore, type WaitingPlace } from "@/lib/reader/explore";
-import { splitPassage, withPassage } from "@/lib/chat/passage";
 import { loadTextSize, nextTextSize, saveTextSize, textScale, type TextSize } from "@/lib/reader/text-size";
 
 // epub.js touches `window` at import time.
@@ -94,11 +92,6 @@ export function ReaderShell({
   // what the reader's next question is about, until it is sent, dismissed,
   // or the reader turns the page.
   const [askAbout, setAskAbout] = useState<string | null>(null);
-  // "Explore further": the passage taken to another AI, which a note may come
-  // back to, and where each passage picked from the book is, by its words.
-  const [waiting, setWaiting] = useState<WaitingPlace | null>(null);
-  const [focusWaiting, setFocusWaiting] = useState(0);
-  const places = useRef(new Map<string, Omit<WaitingPlace, "at">>());
   const [textSize, setTextSize] = useState<TextSize>("default");
   const api = useRef<ReaderApi | null>(null);
   const currentHref = useRef<string | null>(null);
@@ -117,9 +110,7 @@ export function ReaderShell({
 
   const onSelection = useCallback((sel: BookSelection | null) => {
     setSelection(sel);
-    if (!sel) return;
-    setAskAbout(sel.text);
-    places.current.set(asSent(sel.text), { cfiRange: sel.cfiRange, text: sel.text, chapter: sel.chapter });
+    if (sel) setAskAbout(sel.text);
   }, []);
 
   // A bookmark marks the page it falls on, wherever the page breaks are on
@@ -161,59 +152,6 @@ export function ReaderShell({
     }
     setHighlights((list) => [...list, data]);
     done(sel);
-  }
-
-  // Out: from under the companion's answer. The place is held only for a
-  // passage picked from the book since it was opened, or one highlighted: a
-  // saved conversation keeps the words of a passage, not where they were.
-  const placeOf = (passage: string | null) => {
-    if (!passage) return null;
-    const picked = places.current.get(passage);
-    if (picked) return picked;
-    const h = highlights.find((x) => asSent(x.text) === passage);
-    return h ? { cfiRange: h.cfi_range, text: h.text, chapter: h.chapter_title } : null;
-  };
-  const explore: Explore = {
-    text: (turn) => exploreText(turn, { title, author, chapter: placeOf(turn.passage)?.chapter ?? null }, t),
-    taken: ({ passage }) => {
-      const from = placeOf(passage);
-      if (!from) return;
-      const place = { ...from, at: Date.now() };
-      keepWaiting(bookId, place);
-      setWaiting(place);
-    },
-  };
-
-  // Back: the mark in the margin opens the notes, ready for one note.
-  const openWaiting = () => {
-    openDrawer("right", "notes");
-    setFocusWaiting((n) => n + 1);
-  };
-
-  const letGo = () => {
-    forgetWaiting(bookId);
-    setWaiting(null);
-  };
-
-  async function keepBrought(note: string) {
-    if (!waiting) return false;
-    const { data, error } = await db.addHighlight({
-      book_id: bookId,
-      cfi_range: waiting.cfiRange,
-      text: waiting.text,
-      chapter_title: waiting.chapter,
-      color: PENCIL,
-      note,
-    });
-    if (error || !data) {
-      console.error("save brought note failed", error?.message);
-      toast.error(`Couldn’t save the note${error ? `: ${error.message}` : ""}`);
-      return false;
-    }
-    setHighlights((list) => [...list, data]);
-    setActiveNote(data.id);
-    letGo();
-    return true;
   }
 
   // The ribbon: bookmarks the page being read, or removes its bookmark. The
@@ -341,7 +279,6 @@ export function ReaderShell({
 
   // Stored in this browser, so read after the first (server-matching) render.
   useEffect(() => setTextSize(loadTextSize()), []);
-  useEffect(() => setWaiting(loadWaiting(bookId)), [bookId]);
 
   const cycleTextSize = () => {
     const next = nextTextSize(textSize);
@@ -385,8 +322,6 @@ export function ReaderShell({
           initialPositionAt={initialPositionAt}
           toc={toc}
           highlights={highlights}
-          waitingCfi={waiting?.cfiRange ?? null}
-          onWaitingClick={openWaiting}
           onSelection={onSelection}
           onHighlightClick={openHighlight}
           onLocation={onLocation}
@@ -488,10 +423,6 @@ export function ReaderShell({
             bookmarks={bookmarks}
             activeId={activeNote}
             focusNote={focusNote}
-            waiting={waiting}
-            focusWaiting={focusWaiting}
-            onKeepWaiting={keepBrought}
-            onLetGo={letGo}
             onActivate={activate}
             onSaveNote={saveNote}
             onSetVerified={(id, verified) => void setVerified(id, verified)}
@@ -509,16 +440,12 @@ export function ReaderShell({
             onCite={(href) => api.current?.goTo(href)}
             passage={askAbout}
             onPassageUsed={() => setAskAbout(null)}
-            explore={explore}
           />
         </div>
       </Drawer>
     </div>
   );
 }
-
-/** A passage's words as they come back out of a sent message. */
-const asSent = (text: string) => splitPassage(withPassage(text, "?")).passage ?? "";
 
 /** Which tab of the notes and assistant drawer a key press toggles, if it is one of the reader's shortcuts. */
 export function readerShortcut(e: Pick<KeyboardEvent, "key" | "code" | "metaKey" | "ctrlKey" | "shiftKey" | "altKey">) {

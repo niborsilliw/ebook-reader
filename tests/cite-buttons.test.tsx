@@ -64,10 +64,6 @@ describe("the notes drawer's academic row", () => {
           bookmarks={[]}
           activeId="h1"
           focusNote={0}
-          waiting={null}
-          focusWaiting={0}
-          onKeepWaiting={async () => true}
-          onLetGo={() => {}}
           onActivate={() => {}}
           onSaveNote={async () => true}
           onSetVerified={() => {}}

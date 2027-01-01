@@ -46,14 +46,12 @@ export function SelectionBar({ selection, busy, onHighlight, onAsk }: Props) {
     setPos({ left, top });
   }, [selection]);
 
-  const style: React.CSSProperties = pos ? { left: pos.left, top: pos.top } : { left: 0, top: 0, visibility: "hidden" };
-
   return (
     <div
       ref={ref}
       role="toolbar"
       aria-label={t.selectionActions}
-      style={style}
+      style={pos ? { left: pos.left, top: pos.top } : { left: 0, top: 0, visibility: "hidden" }}
       className="fixed z-40 flex overflow-hidden rounded-full border border-[#e7e2d8] bg-[#1f1d1a] text-sm text-[#fbf9f4] shadow-lg"
       // Keep the selection: a mousedown here would otherwise clear it first.
       onMouseDown={(e) => e.preventDefault()}
@@ -79,7 +77,7 @@ export function SelectionBar({ selection, busy, onHighlight, onAsk }: Props) {
         title={t.askAboutThis}
         className="flex items-center gap-1.5 border-l border-white/15 pr-3.5 pl-3 font-serif hover:bg-white/10"
       >
-        <DialogueIcon className="hidden size-[14px] opacity-80 min-[400px]:block" />
+        <DialogueIcon className="size-[14px] opacity-80" />
         {t.ask}
       </button>
     </div>

@@ -5,8 +5,6 @@ import { useStrings } from "@/lib/i18n/client";
 import { colorFill } from "@/lib/notes/colors";
 import { compareCfi, groupByChapter } from "@/lib/notes/order";
 import type { Bookmark, Highlight } from "@/lib/notes/types";
-import type { WaitingPlace } from "@/lib/reader/explore";
-import { BringBack } from "./bring-back";
 
 type Props = {
   highlights: Highlight[];
@@ -15,12 +13,6 @@ type Props = {
   activeId: string | null;
   /** Bumped to move focus to the active highlight's note field. */
   focusNote: number;
-  /** The passage taken to another AI, while a note may still come back to it. */
-  waiting: WaitingPlace | null;
-  /** Bumped to move focus to the note being brought back. */
-  focusWaiting: number;
-  onKeepWaiting: (note: string) => Promise<boolean>;
-  onLetGo: () => void;
   onActivate: (item: { id: string; cfi: string }) => void;
   onSaveNote: (id: string, note: string | null) => Promise<boolean>;
   onSetVerified: (id: string, verified: boolean) => void;
@@ -36,10 +28,6 @@ export function NotesPanel({
   bookmarks,
   activeId,
   focusNote,
-  waiting,
-  focusWaiting,
-  onKeepWaiting,
-  onLetGo,
   onActivate,
   onSaveNote,
   onSetVerified,
@@ -54,15 +42,6 @@ export function NotesPanel({
   return (
     <div className="flex h-full flex-col bg-[#fbf9f4]">
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {waiting && (
-          <BringBack
-            key={`${waiting.cfiRange}@${waiting.at}`}
-            place={waiting}
-            focusToken={focusWaiting}
-            onKeep={onKeepWaiting}
-            onLetGo={onLetGo}
-          />
-        )}
         <Section title={t.bookmarks}>
           {marks.length === 0 ? (
             <Empty>{t.noBookmarks}</Empty>

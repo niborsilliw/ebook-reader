@@ -5,7 +5,7 @@ import { useStrings } from "@/lib/i18n/client";
 import ePub, { EpubCFI, type Book, type Contents, type Location, type Rendition } from "epubjs";
 import type { TocEntry } from "@/lib/epub/parse";
 import type { Highlight } from "@/lib/notes/types";
-import { colorFill, PENCIL } from "@/lib/notes/colors";
+import { colorFill } from "@/lib/notes/colors";
 import * as db from "@/lib/data/actions";
 import { keepPosition, startPosition } from "@/lib/reader/local-position";
 import { IMAGE_PAGE_STYLES, markImagePage } from "@/lib/reader/image-pages";
@@ -63,7 +63,6 @@ const PAGE_SLIDE_OPACITY = 0.35;
 const PAGE_SLIDE_GIVE_UP_MS = 1500;
 // How often an open reader checks whether another device has moved on.
 const SYNC_POLL_MS = 10_000;
-const WAITING = "waiting";
 
 /** A text selection in the book, positioned in the page's (not the iframe's) viewport. */
 export type BookSelection = {
@@ -106,9 +105,6 @@ type Props = {
   highlights: Highlight[];
   onSelection: (selection: BookSelection | null) => void;
   onHighlightClick: (id: string) => void;
-  /** Where a passage was taken to another AI from, marked in the margin. */
-  waitingCfi?: string | null;
-  onWaitingClick?: () => void;
   onLocation: (loc: ReaderLocation) => void;
   onReady: (api: ReaderApi) => void;
   /** Drawn over the top corner of the page (the bookmark ribbon). */
@@ -141,8 +137,6 @@ export function EpubViewer({
   highlights,
   onSelection,
   onHighlightClick,
-  waitingCfi = null,
-  onWaitingClick,
   onLocation,
   onReady,
   pageMarker,
@@ -170,8 +164,6 @@ export function EpubViewer({
   const onSelectionRef = useRef(onSelection);
   const onHighlightClickRef = useRef(onHighlightClick);
   onHighlightClickRef.current = onHighlightClick;
-  const onWaitingClickRef = useRef(onWaitingClick);
-  onWaitingClickRef.current = onWaitingClick;
   // A touch that began on a highlight, and the highlight last opened (a tap
   // and the click that may follow it open it once).
   const highlightTouchRef = useRef<{ id: string; at: number } | null>(null);
@@ -603,7 +595,6 @@ export function EpubViewer({
         });
         renditionRef.current = rendition;
         drawnRef.current.clear();
-        ticksRef.current.clear();
 
         applyTypeScale(rendition);
         spreadOn = window.matchMedia(SPREAD_QUERY).matches;
@@ -920,7 +911,7 @@ export function EpubViewer({
     const rendition = renditionRef.current;
     if (status !== "ready" || !rendition) return;
     const drawn = drawnRef.current;
-    const wanted = new Map(highlights.filter((h) => h.color !== PENCIL).map((h) => [h.id, h]));
+    const wanted = new Map(highlights.map((h) => [h.id, h]));
     for (const [id, cfi] of drawn) {
       if (!wanted.has(id)) {
         rendition.annotations.remove(cfi, "highlight");
@@ -944,50 +935,6 @@ export function EpubViewer({
       drawn.set(id, h.cfi_range);
     }
   }, [highlights, status]);
-
-  // Pencil ticks in the margin: one for each note brought back from another
-  // AI, and a fainter one where a passage was taken from and a note may still
-  // come. epub.js places them beside the passage and puts them back whenever
-  // a chapter is rendered. It keeps one mark per passage: the waiting one wins.
-  const ticksRef = useRef(new Map<string, string>()); // cfi range -> highlight id, or WAITING
-  useEffect(() => {
-    const rendition = renditionRef.current;
-    const el = containerRef.current;
-    if (status !== "ready" || !rendition || !el) return;
-    const wanted = new Map(highlights.filter((h) => h.color === PENCIL).map((h) => [h.cfi_range, h.id]));
-    if (waitingCfi) wanted.set(waitingCfi, WAITING);
-    const drawn = ticksRef.current;
-    for (const [cfi, id] of drawn) {
-      if (wanted.get(cfi) === id) continue;
-      rendition.annotations.remove(cfi, "mark");
-      drawn.delete(cfi);
-    }
-    for (const [cfi, id] of wanted) {
-      if (drawn.has(cfi)) continue;
-      rendition.annotations.mark(cfi, { tick: id === WAITING ? WAITING : "kept" }, (e: Event) => {
-        if (e.type !== "click") return; // epub.js also calls this on touchstart
-        if (id === WAITING) onWaitingClickRef.current?.();
-        else openHighlightRef.current(id);
-      });
-      drawn.set(cfi, id);
-    }
-    // epub.js draws a bare <a>: make each one a button with a name.
-    const dress = () => {
-      for (const mark of el.querySelectorAll<HTMLElement>("a[data-tick]")) {
-        mark.role = "button";
-        mark.tabIndex = 0;
-        mark.ariaLabel = mark.title = mark.dataset.tick === WAITING ? t.waitingHere : t.noteFromOutside;
-        mark.onkeydown = (e) => {
-          if (e.key !== "Enter" && e.key !== " ") return;
-          e.preventDefault();
-          mark.click();
-        };
-      }
-    };
-    dress();
-    rendition.on("rendered", dress);
-    return () => rendition.off("rendered", dress);
-  }, [highlights, waitingCfi, status, t]);
 
   const turn = (side: "prev" | "next") => turnRef.current(side);
 
