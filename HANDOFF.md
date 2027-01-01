@@ -49,7 +49,7 @@ app/
   api/chat                the companion (RAG + web search), streamed
 components/reader         epub viewer, drawers, selection bar, bookmark ribbon
 components/assistant      chat thread, answer rendering, citation chips
-components/notes          highlights / notes / bookmarks panel
+components/notes          the Notes page; the bookmarks and highlights list
 lib/epub                  server-side EPUB parsing (TOC, spine, text, cover)
 lib/ingest                chunking and the resumable ingest worker
 lib/rag                   retrieval, prompts, web search
@@ -132,7 +132,7 @@ EPUBs are untrusted and can carry scripts. epub.js renders each chapter in an if
 
 ## 3. The database
 
-Postgres on Supabase. The schema is in `supabase/migrations` (0001 init, 0002 notes, 0003 drops an abandoned `notebooks` table, 0004 academic mode). Generated types are in `lib/database.types.ts`.
+Postgres on Supabase. The schema is in `supabase/migrations` (0001 init, 0002 notes, 0003 drops an abandoned `notebooks` table, 0004 academic mode, 0013 the Notes page). Generated types are in `lib/database.types.ts`.
 
 **RLS is enabled on every table and strictly enforced per user.**
 - Users can only see and change their own rows, and rows that point at a book must point at one of *their* books (checked in the insert policies).
@@ -150,6 +150,7 @@ Postgres on Supabase. The schema is in `supabase/migrations` (0001 init, 0002 no
 | `messages` | User and assistant turns, with `citations` (jsonb), `web_sources` (jsonb: the pages its web searches returned, for BibTeX) and `model` | The user (via the chat route). Immutable: no update policy |
 | `highlights` | Range CFI, text, colour (yellow/green/blue/pink), optional note, chapter, `verified` | The user |
 | `bookmarks` | CFI and label; unique per user, book and CFI | The user |
+| `book_notes` | The Notes page: one free text per user and book, for thoughts not tied to a passage | The user |
 
 SQL functions:
 - `match_chunks(book, embedding, k)`: retrieval; security invoker; callable by authenticated users.
@@ -164,9 +165,9 @@ The UI is held to a few rules. When in doubt, take something away.
 - **The calm page. The page is the product.** At rest the screen shows the book and nothing else: no toolbar, header or progress bar competing with the text. All chrome appears only when summoned and then goes away again.
 - **Few choices, well made.** No settings sprawl. One typeface, a measured line length (about 65–70 characters on tablet and desktop), and a two-page spread from 1,000 px. These are decided for the reader, not offered as options.
 - **The Baskerville standard.** The book is set in Libre Baskerville, self-hosted (`public/fonts`) and injected into each chapter iframe (`lib/reader/fonts.ts`), smaller on tablet and desktop like a printed paperback. The paper is warm (`#fbf9f4`) and the greys are warm. The chrome borrows from print: hairline icons (Penguin-banded books on a shelf, a nib, a two-bubble dialogue), italic serif labels, footnote-style citation marks, and chips that read like marginalia.
-- **Drawers, not menus.** Contents and library on the left; notes and the assistant on the right. Drawers slide *over* the page so it never re-paginates. You summon them from a round button in each top corner: always there but faint while reading, at full strength for a few seconds when a book opens (so first-time readers see them), when the mouse comes near the corner, or after a tap on the page. On touch screens a swipe in from the edge works too. The keyboard is the fallback: ⌘/ toggles the assistant and ⌘⇧H the notes (Ctrl on Windows and Linux). The reader is one fixed screen with no scrollbars: only epub.js's pagination moves the book (the drawers' own lists still scroll). A click on the page sends them away.
+- **Drawers, not menus.** Contents, library, bookmarks and highlights on the left (the book, and where you marked it); the Notes page and the assistant on the right (your own thinking). Drawers slide *over* the page so it never re-paginates. You summon them from a round button in each top corner: always there but faint while reading, at full strength for a few seconds when a book opens (so first-time readers see them), when the mouse comes near the corner, or after a tap on the page. On touch screens a swipe in from the edge works too. The keyboard is the fallback: ⌘/ toggles the assistant and ⌘⇧H the notes (Ctrl on Windows and Linux). The reader is one fixed screen with no scrollbars: only epub.js's pagination moves the book (the drawers' own lists still scroll). A click on the page sends them away.
 - **No timers, no arrows.** No reading timers, streaks or "minutes left". No on-screen page arrows: pages turn with arrow keys, a click or tap in the margins (invisible zones that fill the white space), or a swipe on touch screens. Swipes are touch-only, so they never fight the Mac trackpad's back/forward gesture.
-- **Selection is direct.** Tap once for the word, twice for the sentence, three times for the paragraph. A small bar then offers the highlight colours, and tapping a highlight opens its note in the notes drawer.
+- **Selection is direct.** Tap once for the word, twice for the sentence, three times for the paragraph. A small bar then offers the highlight colours, and tapping a highlight opens its note in the left drawer.
 - **The assistant doesn't chatter.** It talks like a well-read friend, has opinions, cites only when it helps, and doesn't end replies with questions. The deliberate exception: asked what something *means*, it tutors, giving a partial insight and one specific guiding question rather than a complete reading.
 
 ## 5. Open items
@@ -189,10 +190,10 @@ Live behaviour is best checked with real Mistral and Exa calls through `buildPro
 
 All of it lives in the drawers; nothing was added to the page.
 
-- **Cite this** (notes drawer, on an open highlight) copies the book as BibTeX to the clipboard: `@inbook` with the highlight's chapter, the quoted passage and the note in `annote` (`lib/cite/bibtex.ts`). Publisher, date and ISBN come from `books`, written at ingest. Books indexed before 0004 fall back to the EPUB's own metadata as epub.js reads it, until they are reindexed. The chapter is cited, not a page: the reader's page numbers are its own, not the print edition's.
+- **Cite this** (left drawer, on an open highlight) copies the book as BibTeX to the clipboard: `@inbook` with the highlight's chapter, the quoted passage and the note in `annote` (`lib/cite/bibtex.ts`). Publisher, date and ISBN come from `books`, written at ingest. Books indexed before 0004 fall back to the EPUB's own metadata as epub.js reads it, until they are reindexed. The chapter is cited, not a page: the reader's page numbers are its own, not the print edition's.
 - **Cite** beside each "From the web" chip copies the page as `@misc` with its title, author and date from the search (`messages.web_sources`), or just the address if the model cited a page the search didn't return.
 - Both copy with a "BibTeX copied to clipboard" toast (`lib/cite/copy.ts`). Where the clipboard is unavailable or refused, the entry is downloaded as a `.bib` file instead.
-- **Verified** (notes drawer) marks a highlight as checked against the text (`highlights.verified`).
+- **Verified** (left drawer) marks a highlight as checked against the text (`highlights.verified`).
 - **Tutor, not textbook**: see the companion prompt. In testing, interpretation questions reliably end with one specific question; a plain plot question occasionally does too.
 
 ### Smaller known items

@@ -16,11 +16,13 @@ import type { BookSelection, Publication, ReaderApi, ReaderLocation } from "./ep
 import { SelectionBar } from "./selection-bar";
 import { BookmarkRibbon } from "./bookmark-ribbon";
 import { AssistantPanel } from "@/components/assistant/assistant-panel";
+import { NotesPage } from "@/components/notes/notes-page";
 import { NotesPanel } from "@/components/notes/notes-panel";
 import * as actions from "@/lib/data/actions";
 import { offlineSafe } from "@/lib/data/offline-safe";
 import type { Bookmark, Highlight } from "@/lib/notes/types";
 import type { HighlightColor } from "@/lib/notes/colors";
+import type { NotesPage as NotesPageContent } from "@/lib/notes/page";
 import { compareCfi } from "@/lib/notes/order";
 import { bookBibtex } from "@/lib/cite/bibtex";
 import { copyBib } from "@/lib/cite/copy";
@@ -46,11 +48,16 @@ type Props = {
   ready: boolean;
   initialHighlights: Highlight[];
   initialBookmarks: Bookmark[];
+  /** Null if it couldn't be read. */
+  initialNotes: NotesPageContent | null;
 };
 
 const BOOKMARK_LABEL_CHARS = 80;
 
-// The right drawer's tabs.
+// The drawers' tabs: the book and the places marked in it on the left, the
+// reader's own thinking and the companion on the right.
+const LEFT_TABS = [{ id: "contents" }, { id: "marks" }] as const;
+type LeftTab = (typeof LEFT_TABS)[number]["id"];
 const RIGHT_TABS = [
   { id: "notes", Icon: NibIcon },
   { id: "assistant", Icon: DialogueIcon },
@@ -72,6 +79,7 @@ export function ReaderShell({
   ready,
   initialHighlights,
   initialBookmarks,
+  initialNotes,
 }: Props) {
   const t = useStrings();
   // Offline, a save fails with a reason the reader can act on, not a hang.
@@ -79,13 +87,14 @@ export function ReaderShell({
   // Navigation is summoned, not resident: Contents & Library from the left,
   // Notes & Assistant from the right, one at a time, over the page.
   const [drawer, setDrawer] = useState<"left" | "right" | null>(null);
+  const [leftTab, setLeftTab] = useState<LeftTab>("contents");
   const [rightTab, setRightTab] = useState<RightTab>("notes");
   const [revealControls, setRevealControls] = useState(0);
   const [highlights, setHighlights] = useState(initialHighlights);
   const [bookmarks, setBookmarks] = useState(initialBookmarks);
   const [selection, setSelection] = useState<BookSelection | null>(null);
   const [saving, setSaving] = useState(false);
-  const [activeNote, setActiveNote] = useState<string | null>(null); // open item in the notes panel
+  const [activeNote, setActiveNote] = useState<string | null>(null); // open item among the bookmarks and highlights
   const [focusNote, setFocusNote] = useState(0);
   const [location, setLocation] = useState<ReaderLocation | null>(null);
   // The last text selected or highlight tapped: the assistant takes it as
@@ -155,7 +164,7 @@ export function ReaderShell({
   }
 
   // The ribbon: bookmarks the page being read, or removes its bookmark. The
-  // page's opening words name it in the notes panel.
+  // page's opening words name it in the list.
   async function toggleBookmark() {
     if (pageBookmark) return void deleteBookmark(pageBookmark);
     const here = api.current?.currentLocation();
@@ -184,12 +193,13 @@ export function ReaderShell({
     api.current?.goTo(cfi);
   };
 
-  // Tapping a highlight in the text opens its note in the panel, and makes
+  // Tapping a highlight in the text opens its note in the left drawer, and makes
   // it what the assistant will be asked about.
   const openHighlight = (id: string) => {
     const h = highlights.find((x) => x.id === id);
     if (h) setAskAbout(h.text);
-    openDrawer("right", "notes");
+    setLeftTab("marks");
+    openDrawer("left");
     setActiveNote(id);
     setFocusNote((n) => n + 1);
   };
@@ -366,8 +376,10 @@ export function ReaderShell({
           <p className="mt-3 px-2 font-serif text-base leading-snug italic">{title}</p>
           {author && <p className="mt-0.5 px-2 text-xs tracking-wide text-[#6b655c] uppercase">{author}</p>}
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <h2 className="px-5 pt-4 text-xs tracking-wide text-[#6b655c] uppercase">{t.contents}</h2>
+        <div role="tablist" aria-label={t.contents} className="flex shrink-0 items-center border-b border-[#e7e2d8] px-3 py-1.5 text-[min(0.9rem,3.7vw)]">
+          <Tabs tabs={LEFT_TABS} current={leftTab} onSelect={setLeftTab} />
+        </div>
+        <div id="tabpanel-contents" role="tabpanel" aria-labelledby="tab-contents" hidden={leftTab !== "contents"} className="min-h-0 flex-1 overflow-y-auto">
           <TocList
             toc={toc}
             current={location?.chapter ?? null}
@@ -377,30 +389,26 @@ export function ReaderShell({
             }}
           />
         </div>
+        <div id="tabpanel-marks" role="tabpanel" aria-labelledby="tab-marks" hidden={leftTab !== "marks"} className="min-h-0 flex-1">
+          <NotesPanel
+            highlights={highlights}
+            bookmarks={bookmarks}
+            activeId={activeNote}
+            focusNote={focusNote}
+            onActivate={activate}
+            onSaveNote={saveNote}
+            onSetVerified={(id, verified) => void setVerified(id, verified)}
+            onCite={citeHighlight}
+            onDeleteHighlight={(h) => void deleteHighlight(h)}
+            onDeleteBookmark={(b) => void deleteBookmark(b)}
+          />
+        </div>
         <ReportProblem bookId={bookId} />
       </Drawer>
 
       <Drawer id="notes-drawer" side="right" label={t.notesAndAssistant} open={drawer === "right"} onClose={closeDrawer} className="max-w-[24rem]">
-        <div role="tablist" aria-label={t.notesAndAssistant} className="flex h-12 shrink-0 items-center gap-1 border-b border-[#e7e2d8] px-3">
-          {RIGHT_TABS.map(({ id, Icon }) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              id={`tab-${id}`}
-              aria-selected={rightTab === id}
-              aria-controls={`tabpanel-${id}`}
-              onClick={() => setRightTab(id)}
-              className={
-                "flex items-center gap-1.5 rounded-md px-2.5 py-1.5 font-serif text-[0.95rem] " +
-                (rightTab === id ? "bg-black/[0.06] text-[#1f1d1a] italic" : "text-[#6b655c] hover:bg-black/5")
-              }
-            >
-              {/* No room for it on a phone in every language. */}
-              <Icon className="hidden size-[15px] opacity-70 sm:block" />
-              {t[id]}
-            </button>
-          ))}
+        <div role="tablist" aria-label={t.notesAndAssistant} className="flex h-12 shrink-0 items-center gap-1 border-b border-[#e7e2d8] px-3 text-[0.95rem]">
+          <Tabs tabs={RIGHT_TABS} current={rightTab} onSelect={setRightTab} />
           <span className="flex-1" />
           <button
             type="button"
@@ -419,17 +427,11 @@ export function ReaderShell({
         </div>
         {/* Both stay mounted so a conversation or note draft survives a tab switch. */}
         <div id="tabpanel-notes" role="tabpanel" aria-labelledby="tab-notes" hidden={rightTab !== "notes"} className="min-h-0 flex-1">
-          <NotesPanel
-            highlights={highlights}
-            bookmarks={bookmarks}
-            activeId={activeNote}
-            focusNote={focusNote}
-            onActivate={activate}
-            onSaveNote={saveNote}
-            onSetVerified={(id, verified) => void setVerified(id, verified)}
-            onCite={citeHighlight}
-            onDeleteHighlight={(h) => void deleteHighlight(h)}
-            onDeleteBookmark={(b) => void deleteBookmark(b)}
+          <NotesPage
+            bookId={bookId}
+            initial={initialNotes}
+            showing={drawer === "right" && rightTab === "notes"}
+            db={db}
           />
         </div>
         <div id="tabpanel-assistant" role="tabpanel" aria-labelledby="tab-assistant" hidden={rightTab !== "assistant"} className="min-h-0 flex-1">
@@ -446,6 +448,37 @@ export function ReaderShell({
       </Drawer>
     </div>
   );
+}
+
+function Tabs<Id extends "contents" | "marks" | "notes" | "assistant">({
+  tabs,
+  current,
+  onSelect,
+}: {
+  tabs: readonly { id: Id; Icon?: typeof NibIcon }[];
+  current: Id;
+  onSelect: (id: Id) => void;
+}) {
+  const t = useStrings();
+  return tabs.map(({ id, Icon }) => (
+    <button
+      key={id}
+      type="button"
+      role="tab"
+      id={`tab-${id}`}
+      aria-selected={current === id}
+      aria-controls={`tabpanel-${id}`}
+      onClick={() => onSelect(id)}
+      className={
+        "flex items-center gap-1.5 rounded-md px-[0.66em] py-[0.4em] font-serif whitespace-nowrap " +
+        (current === id ? "bg-black/[0.06] text-[#1f1d1a] italic" : "text-[#6b655c] hover:bg-black/5")
+      }
+    >
+      {/* No room for it on a phone in every language. */}
+      {Icon && <Icon className="hidden size-[15px] opacity-70 sm:block" />}
+      {t[id]}
+    </button>
+  ));
 }
 
 /** Which tab of the notes and assistant drawer a key press toggles, if it is one of the reader's shortcuts. */

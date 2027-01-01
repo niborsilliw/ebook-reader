@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getStrings } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
+import { getNotes } from "@/lib/data/actions";
 import { BOOKS_BUCKET } from "@/lib/storage-paths";
 import type { TocEntry } from "@/lib/epub/parse";
 import { ReaderShell } from "@/components/reader/reader-shell";
@@ -28,18 +29,20 @@ export default async function ReadPage({ params }: { params: Promise<{ bookId: s
     .maybeSingle();
   if (!book) notFound();
 
-  const [{ data: signed }, { data: position, error: positionError }, highlights, bookmarks] = await Promise.all([
+  const [{ data: signed }, { data: position, error: positionError }, highlights, bookmarks, notes] = await Promise.all([
     supabase.storage.from(BOOKS_BUCKET).createSignedUrl(book.file_path, SIGNED_URL_SECONDS),
     supabase.from("reading_positions").select("cfi, updated_at").eq("book_id", bookId).maybeSingle(),
     supabase.from("highlights").select(HIGHLIGHT_COLUMNS).eq("book_id", bookId),
     supabase.from("bookmarks").select(BOOKMARK_COLUMNS).eq("book_id", bookId),
+    getNotes(bookId),
   ]);
   if (!signed?.signedUrl) throw new Error("Could not open this book's file");
   // Opening at the start is a safe fallback, but a failed read shouldn't be silent.
   if (positionError) console.error("load reading position failed", bookId, positionError.message);
-  // The book still opens without them; the notes panel just starts empty.
+  // The book still opens without them; their lists just start empty.
   if (highlights.error) console.error("load highlights failed", bookId, highlights.error.message);
   if (bookmarks.error) console.error("load bookmarks failed", bookId, bookmarks.error.message);
+  if (notes.error) console.error("load notes failed", bookId, notes.error.message);
 
   return (
     <ReaderShell
@@ -54,6 +57,7 @@ export default async function ReadPage({ params }: { params: Promise<{ bookId: s
       ready={book.status === "ready"}
       initialHighlights={highlights.data ?? []}
       initialBookmarks={bookmarks.data ?? []}
+      initialNotes={notes.data}
     />
   );
 }
