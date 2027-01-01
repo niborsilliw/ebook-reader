@@ -104,7 +104,7 @@ describe("asking the assistant about an existing highlight", () => {
 
     act(() => tab("assistant").click());
     expect(attached()).toBe(OLD.text);
-    expect(container.querySelector("#chat-input")!.getAttribute("placeholder")).toBe("Ask about this passage…");
+    expect(container.querySelector("#chat-input")!.getAttribute("placeholder")).toBeNull();
 
     await ask("Tell me more about this");
     expect(requests).toHaveLength(1);

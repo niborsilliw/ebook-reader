@@ -46,7 +46,7 @@ describe("the companion panel before a question", () => {
   it("leaves the introduction out when a passage is attached", async () => {
     await show("Masculinity, glamour, cruelty");
     expect(container.textContent).not.toContain("Talk over");
-    expect(container.querySelector("#chat-input")!.getAttribute("placeholder")).toBe("Ask about this passage…");
+    expect(container.querySelector("#chat-input")!.getAttribute("placeholder")).toBeNull();
   });
 
   it("offers a new conversation only from inside an earlier one", async () => {
